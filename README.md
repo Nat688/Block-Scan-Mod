@@ -27,6 +27,9 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
   `"Obsidian"` (toutes variantes), `"Base:Obsidian"`, `"Golden:Obsidian"`, `"Golden:*"` (toute une variante),
   `"rarity:Common"` (toute une rareté).
 - `imageUrlTemplate` : source de l'image du bloc dans le message Discord (vide = pas d'image).
+- `recapEveryMinutes` : intervalle du récap Discord (60 par défaut, mets 1 pour un récap par minute pendant les tests).
+- `recapDiagnostics` : ajoute au récap ce que le mod voit (textes lus, blocs reconnus, blocs hors couloir, blocs de la
+  blacklist vus mais non envoyés) et une piste quand 0 bloc est compté.
 - `debugDump` : écrit dans `logs/latest.log` les textes lus et, pour chaque bloc, sa distance devant toi / sur le côté
   et s'il est dans le couloir.
 

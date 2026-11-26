@@ -40,6 +40,9 @@ public final class Recap {
     private static final Map<String, Integer> hourVariant = new LinkedHashMap<>();
     private static int hourTotal = 0;
     private static int sessionTotal = 0;
+    // Diagnostic de la fenêtre en cours (remis à zéro après chaque récap)
+    private static int winScans = 0, winMaxLines = 0, winMaxBlocks = 0, winMaxInCorridor = 0, winBlacklistedTotal = 0;
+    private static final Map<String, Integer> winBlacklisted = new LinkedHashMap<>();
 
     static void init() {
         file = FMLPaths.CONFIGDIR.get().resolve("blockscan-stats.json");
@@ -59,7 +62,7 @@ public final class Recap {
             t.setDaemon(true);
             return t;
         });
-        ex.scheduleAtFixedRate(Recap::tickSafe, 1, 1, TimeUnit.MINUTES);
+        ex.scheduleAtFixedRate(Recap::tickSafe, 10, 10, TimeUnit.SECONDS);
         ex.schedule(Recap::sendPendingDaily, 30, TimeUnit.SECONDS);
 
         // Envoyé à la fermeture du jeu (fermeture normale)
@@ -79,6 +82,24 @@ public final class Recap {
         }
     }
 
+    /** Appelé à chaque scan : sert à savoir ce que le mod voit réellement. */
+    static void scan(int lines, int blocks, int inCorridor) {
+        synchronized (LOCK) {
+            winScans++;
+            winMaxLines = Math.max(winMaxLines, lines);
+            winMaxBlocks = Math.max(winMaxBlocks, blocks);
+            winMaxInCorridor = Math.max(winMaxInCorridor, inCorridor);
+        }
+    }
+
+    /** Bloc vu dans le couloir mais présent dans la blacklist : compté ici seulement, jamais envoyé. */
+    static void recordBlacklisted(Scanner.Parsed p) {
+        synchronized (LOCK) {
+            winBlacklistedTotal++;
+            winBlacklisted.merge(p.fullName(), 1, Integer::sum);
+        }
+    }
+
     // ---- planification ----
 
     private static long lastHourly = System.currentTimeMillis();
@@ -88,9 +109,10 @@ public final class Recap {
         try {
             save();
             long now = System.currentTimeMillis();
-            if (now - lastHourly >= 3_600_000L) {
+            int minutes = Config.RECAP_MINUTES.getAsInt();
+            if (now - lastHourly >= minutes * 60_000L - 1_000L) {
                 lastHourly = now;
-                sendHourly("Récap de l'heure");
+                sendHourly(minutes == 60 ? "Récap de l'heure" : "Récap des " + minutes + " min");
             }
             LocalDate today = LocalDate.now();
             if (!today.equals(lastDay)) {
@@ -136,12 +158,38 @@ public final class Recap {
             if (!hourRarity.isEmpty()) sb.append("Par rareté : ").append(join(hourRarity)).append("\n");
             if (!hourVariant.isEmpty()) sb.append("Par variante : ").append(join(hourVariant)).append("\n");
             sb.append("Durée de session : ").append((System.currentTimeMillis() - START) / 60_000L).append(" min");
+            if (Config.RECAP_DIAG.getAsBoolean()) sb.append("\n").append(diagnostic());
             msg = sb.toString();
             hourRarity.clear();
             hourVariant.clear();
             hourTotal = 0;
+            winScans = winMaxLines = winMaxBlocks = winMaxInCorridor = winBlacklistedTotal = 0;
+            winBlacklisted.clear();
         }
         post(msg);
+    }
+
+    /** Ce que le mod a vu pendant la fenêtre, et la raison probable quand 0 bloc est compté. Appelé sous LOCK. */
+    private static String diagnostic() {
+        StringBuilder d = new StringBuilder("*Diagnostic* : ");
+        d.append(winScans).append(" scans, textes lus (max) ").append(winMaxLines)
+                .append(", blocs reconnus (max) ").append(winMaxBlocks)
+                .append(" dont ").append(winMaxInCorridor).append(" dans le couloir\n");
+        d.append("Blacklist (vus mais non envoyés) : ").append(winBlacklistedTotal);
+        if (!winBlacklisted.isEmpty()) {
+            d.append(" (").append(String.join(", ", winBlacklisted.entrySet().stream().limit(8)
+                    .map(e -> e.getKey() + " x" + e.getValue()).toList())).append(")");
+        }
+        if (hourTotal == 0) {
+            d.append("\nPiste : ");
+            if (winScans == 0) d.append("aucun scan, tu n'étais pas dans un monde ou le mod ne tourne pas.");
+            else if (winMaxLines == 0) d.append("aucun texte lu, les hologrammes ne sont pas lisibles par le mod (ou hors portée). Envoie logs/latest.log.");
+            else if (winMaxBlocks == 0) d.append("des textes sont lus mais aucun bloc reconnu, le format du texte diffère de ce que le mod attend.");
+            else if (winMaxInCorridor == 0) d.append("des blocs sont reconnus mais aucun dans le couloir : vérifie ta distance (min/max) et ton orientation.");
+            else if (winBlacklistedTotal > 0) d.append("tout ce qui est passé dans le couloir était dans ta blacklist.");
+            else d.append("des blocs étaient dans le couloir mais déjà comptés avant cette fenêtre.");
+        }
+        return d.toString();
     }
 
     /**

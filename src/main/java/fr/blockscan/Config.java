@@ -43,6 +43,14 @@ public class Config {
                     "Laisse vide pour ne pas mettre d'image.")
             .define("imageUrlTemplate", "https://minecraft.wiki/w/Special:FilePath/Invicon_{name_title}.png");
 
+    public static final ModConfigSpec.IntValue RECAP_MINUTES = B
+            .comment("Intervalle du récap Discord, en minutes (1 = un récap par minute, pratique pour tester).")
+            .defineInRange("recapEveryMinutes", 60, 1, 1440);
+
+    public static final ModConfigSpec.BooleanValue RECAP_DIAG = B
+            .comment("Ajoute au récap des infos de diagnostic : textes lus, blocs hors couloir, blocs de la blacklist (non envoyés)...")
+            .define("recapDiagnostics", true);
+
     public static final ModConfigSpec.BooleanValue DEBUG_DUMP = B
             .comment("Écrit dans les logs les textes lus et la position des blocs par rapport à toi (toutes les 5 s).",
                     "Utile pour vérifier la lecture et le couloir.")

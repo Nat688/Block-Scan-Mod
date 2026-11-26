@@ -26,6 +26,7 @@ public class Scanner {
     private static final Pattern INCOME = Pattern.compile("^\\$[\\d.,]+\\s?[KMBTQkmbtq]?\\s*/\\s*s$");
     // Un bloc = une entité : compté une seule fois tant qu'il existe, puis oublié quand il disparaît.
     private static final Set<String> SEEN = new HashSet<>();
+    private static final Set<String> SEEN_BLACK = new HashSet<>(); // blocs de la blacklist, comptés à part (jamais envoyés)
     private static int tick = 0;
 
     record Line(int id, double x, double y, double z, String text) {}
@@ -76,26 +77,34 @@ public class Scanner {
         }
 
         Set<String> current = new HashSet<>();
+        int inCorr = 0;
         for (Parsed p : blocks) {
             double dx = p.x - px, dz = p.z - pz;
             double forward = dx * fx + dz * fz;
             double lateral = dx * rx + dz * rz;
             boolean inCorridor = forward >= minD && forward <= maxD && Math.abs(lateral) <= halfW;
+            if (inCorridor) inCorr++;
             if (dump) {
                 BlockScan.LOGGER.info("  bloc {} | {} | {} | {} | devant={} cote={} -> {}", p.fullName(), p.rarity, p.income, p.price,
-                        fmt(forward), fmt(lateral), inCorridor ? "DANS le couloir" : "hors couloir");
+                        fmt(forward), fmt(lateral), (inCorridor ? "DANS le couloir" : "hors couloir") + (blacklisted(p) ? " [blacklist]" : ""));
             }
 
             String key = p.id + "|" + p.fullName() + "|" + p.rarity;
             current.add(key);
-            if (SEEN.contains(key)) continue;
             if (!inCorridor) continue;
-            if (blacklisted(p)) continue;
+            if (SEEN.contains(key) || SEEN_BLACK.contains(key)) continue;
+            if (blacklisted(p)) {
+                SEEN_BLACK.add(key);
+                Recap.recordBlacklisted(p); // vu, compté dans le diagnostic, mais jamais envoyé
+                continue;
+            }
             SEEN.add(key);
             Recap.record(p);
             Discord.enqueueBlock(p);
         }
-        SEEN.retainAll(current); // oublie les blocs qui ont disparu
+        SEEN.retainAll(current);       // oublie les blocs qui ont disparu
+        SEEN_BLACK.retainAll(current);
+        Recap.scan(lines.size(), blocks.size(), inCorr);
     }
 
     /** Regroupe les lignes empilées verticalement au même (x, z), triées de haut en bas. */
