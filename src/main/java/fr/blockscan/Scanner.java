@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
@@ -19,11 +20,12 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * Lit les hologrammes (entités avec un nom affiché) dans un couloir devant le joueur, regroupe les lignes
- * empilées, puis reconnaît : [variante] nom / rareté / "$X/s" / "$prix".
+ * empilées (ou une entité multi-lignes), puis reconnaît : [variante] nom / rareté / "$X/s" / "$prix".
  */
 @EventBusSubscriber(modid = BlockScan.MODID, value = Dist.CLIENT)
 public class Scanner {
-    private static final Pattern INCOME = Pattern.compile("^\\$[\\d.,]+\\s?[KMBTQkmbtq]?\\s*/\\s*s$");
+    private static final Pattern INCOME = Pattern.compile("\\$\\s*[\\d.,]+\\s*[KMBTQkmbtq]?\\s*/\\s*[sS]\\b");
+    private static final Pattern MONEY = Pattern.compile("\\$\\s*[\\d.,]+\\s*[KMBTQkmbtq]?");
     // Un bloc = une entité : compté une seule fois tant qu'il existe, puis oublié quand il disparaît.
     private static final Set<String> SEEN = new HashSet<>();
     private static final Set<String> SEEN_BLACK = new HashSet<>(); // blocs de la blacklist, comptés à part (jamais envoyés)
@@ -41,8 +43,13 @@ public class Scanner {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;
-        if (level == null || player == null) return;
-        if (++tick % 10 != 0) return; // 2 scans par seconde
+        if (level == null || player == null) {
+            Players.reset();
+            return;
+        }
+        tick++;
+        if (tick % 20 == 0) Players.check(mc); // nombre de joueurs : 1 fois par seconde
+        if (tick % 10 != 0) return;            // scan des blocs : 2 fois par seconde
 
         double px = player.getX(), pz = player.getZ();
         double yaw = Math.toRadians(player.getYRot());
@@ -55,25 +62,45 @@ public class Scanner {
 
         // On ne regarde que ce qui est dans un rayon horizontal (la hauteur est illimitée).
         List<Line> lines = new ArrayList<>();
+        List<Line> singles = new ArrayList<>();
+        List<List<Line>> groups = new ArrayList<>();
         for (Entity e : level.entitiesForRendering()) {
             double dx = e.getX() - px, dz = e.getZ() - pz;
             if (dx * dx + dz * dz > reach * reach) continue;
             String text = Texts.of(e);
             if (text == null || text.isBlank()) continue;
-            lines.add(new Line(e.getId(), e.getX(), e.getY(), e.getZ(), text.trim()));
+            if (text.indexOf('\n') >= 0) {
+                // Une seule entité avec plusieurs lignes : c'est déjà un groupe complet, de haut en bas
+                List<Line> g = new ArrayList<>();
+                for (String part : text.split("\n")) {
+                    if (!part.isBlank()) g.add(new Line(e.getId(), e.getX(), e.getY(), e.getZ(), part.trim()));
+                }
+                if (!g.isEmpty()) {
+                    groups.add(g);
+                    lines.addAll(g);
+                }
+            } else {
+                Line l = new Line(e.getId(), e.getX(), e.getY(), e.getZ(), text.trim());
+                singles.add(l);
+                lines.add(l);
+            }
         }
+        groups.addAll(group(singles));
 
         List<Parsed> blocks = new ArrayList<>();
-        for (List<Line> group : group(lines)) {
-            Parsed p = parse(group);
+        for (List<Line> g : groups) {
+            Parsed p = parse(g);
             if (p != null) blocks.add(p);
         }
+
+        // Rien de reconnu : on garde un échantillon brut des textes pour le récap Discord
+        if (blocks.isEmpty() && !lines.isEmpty()) Recap.sample(describe(groups, lines));
 
         boolean dump = Config.DEBUG_DUMP.getAsBoolean() && tick % 100 == 0;
         if (dump) {
             BlockScan.LOGGER.info("[BlockScan] {} lignes de texte, {} blocs reconnus (cap {} deg) :", lines.size(), blocks.size(),
                     fmt(player.getYRot()));
-            for (Line l : lines) BlockScan.LOGGER.info("  texte id={} ({}, {}, {}) \"{}\"", l.id, fmt(l.x), fmt(l.y), fmt(l.z), l.text);
+            for (Line l : lines) BlockScan.LOGGER.info("  texte id={} ({}, {}, {}) \"{}\"", l.id, fmt(l.x), fmt(l.y), fmt(l.z), esc(l.text));
         }
 
         Set<String> current = new HashSet<>();
@@ -117,8 +144,8 @@ public class Scanner {
             List<Line> target = null;
             for (List<Line> g : groups) {
                 Line last = g.get(g.size() - 1);
-                if (Math.abs(last.x - l.x) < 0.35 && Math.abs(last.z - l.z) < 0.35
-                        && last.y - l.y > 0.05 && last.y - l.y < 0.6) {
+                if (Math.abs(last.x - l.x) < 0.5 && Math.abs(last.z - l.z) < 0.5
+                        && last.y - l.y > 0.02 && last.y - l.y < 0.9) {
                     target = g;
                     break;
                 }
@@ -132,44 +159,83 @@ public class Scanner {
         return groups;
     }
 
+    /**
+     * Reconnaît un bloc. Tolère : lignes empilées ("Mythic" puis "$2.4K/s"), tout sur une ligne
+     * ("Rainbow Lodestone Mythic $2.4K/s"), symboles autour des mots, prix sur la même ligne ou la suivante.
+     */
     private static Parsed parse(List<Line> g) {
         int inc = -1;
+        Matcher m = null;
         for (int i = 0; i < g.size(); i++) {
-            String t = g.get(i).text;
-            if (INCOME.matcher(t).matches() || INCOME.matcher(t.replace(" ", "")).matches()) {
-                inc = i;
-                break;
-            }
+            Matcher mm = INCOME.matcher(g.get(i).text);
+            if (mm.find()) { inc = i; m = mm; break; }
         }
-        if (inc < 1) return null; // il faut au moins une ligne avant le revenu (la rareté)
-        String rarity = g.get(inc - 1).text;
-        StringBuilder name = new StringBuilder();
-        for (int i = 0; i < inc - 1; i++) {
-            if (name.length() > 0) name.append(' ');
-            name.append(g.get(i).text);
+        if (inc < 0) return null;
+
+        String line = g.get(inc).text;
+        String before = line.substring(0, m.start()).trim();
+        String income = m.group().replaceAll("\\s+", "");
+        String after = line.substring(m.end()).trim();
+
+        String rarity, nameText;
+        if (before.isEmpty()) {
+            if (inc < 1) return null;
+            rarity = g.get(inc - 1).text;            // la ligne juste avant le revenu
+            nameText = joinLines(g, 0, inc - 1);
+        } else {
+            String pre = joinLines(g, 0, inc);
+            String all = (pre.isEmpty() ? "" : pre + " ") + before;
+            int sp = all.lastIndexOf(' ');
+            if (sp < 0) return null;
+            rarity = all.substring(sp + 1);          // dernier mot avant le revenu
+            nameText = all.substring(0, sp);
         }
-        if (name.length() == 0) return null;
+        rarity = tidy(rarity);
+        nameText = tidy(nameText);
+        if (rarity.isEmpty() || nameText.isEmpty()) return null;
 
         // Variante = premier mot du nom s'il fait partie de la liste (Golden, Diamond, Rainbow), sinon "Base"
-        String full = name.toString().trim();
         String variant = "Base";
-        String base = full;
-        int sp = full.indexOf(' ');
+        String base = nameText;
+        int sp = nameText.indexOf(' ');
         if (sp > 0) {
-            String first = full.substring(0, sp);
+            String first = nameText.substring(0, sp);
             for (String v : Config.VARIANTS.get()) {
                 if (!v.isBlank() && v.equalsIgnoreCase(first)) {
                     variant = v;
-                    base = full.substring(sp + 1).trim();
+                    base = nameText.substring(sp + 1).trim();
                     break;
                 }
             }
         }
 
         String price = "?";
-        if (inc + 1 < g.size() && g.get(inc + 1).text.startsWith("$")) price = g.get(inc + 1).text;
+        Matcher pm = MONEY.matcher(after);
+        if (pm.find()) {
+            price = pm.group().replaceAll("\\s+", "");
+        } else {
+            for (int i = inc + 1; i < g.size(); i++) {
+                String t = g.get(i).text;
+                Matcher pm2 = MONEY.matcher(t);
+                if (pm2.find() && !INCOME.matcher(t).find()) { price = pm2.group().replaceAll("\\s+", ""); break; }
+            }
+        }
         Line ref = g.get(0);
-        return new Parsed(ref.id, variant, base, rarity, g.get(inc).text, price, ref.x, ref.y, ref.z);
+        return new Parsed(ref.id, variant, base, rarity, income, price, ref.x, ref.y, ref.z);
+    }
+
+    private static String joinLines(List<Line> g, int from, int to) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = from; i < to && i < g.size(); i++) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(g.get(i).text);
+        }
+        return sb.toString();
+    }
+
+    /** Garde lettres, chiffres, espaces, apostrophe, point et tiret : enlève les symboles décoratifs. */
+    private static String tidy(String s) {
+        return s.replaceAll("[^\\p{L}\\p{N} '.\\-]", " ").replaceAll("\\s+", " ").trim();
     }
 
     static boolean blacklisted(Parsed p) {
@@ -190,6 +256,35 @@ public class Scanner {
             }
         }
         return false;
+    }
+
+    /** Montre les textes bruts (caractères spéciaux visibles) : pour comprendre pourquoi rien n'est reconnu. */
+    private static String describe(List<List<Line>> groups, List<Line> lines) {
+        StringBuilder sb = new StringBuilder();
+        int shown = 0;
+        for (List<Line> g : groups) {
+            boolean hasMoney = false;
+            for (Line l : g) if (l.text.indexOf('$') >= 0) hasMoney = true;
+            if (!hasMoney) continue;
+            List<String> parts = new ArrayList<>();
+            for (Line l : g) parts.add(esc(l.text));
+            sb.append('[').append(String.join(" / ", parts)).append("] ");
+            if (++shown >= 3) break;
+        }
+        if (shown == 0) {
+            for (int i = 0; i < Math.min(8, lines.size()); i++) sb.append('[').append(esc(lines.get(i).text)).append("] ");
+        }
+        return sb.length() > 700 ? sb.substring(0, 700) : sb.toString();
+    }
+
+    private static String esc(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            if (c == '`') sb.append('\'');
+            else if (c < 32 || c > 126) sb.append(String.format("\\u%04x", (int) c));
+            else sb.append(c);
+        }
+        return sb.toString();
     }
 
     private static String fmt(double d) { return String.format(Locale.ROOT, "%.1f", d); }

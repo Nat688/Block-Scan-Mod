@@ -43,6 +43,8 @@ public final class Recap {
     // Diagnostic de la fenêtre en cours (remis à zéro après chaque récap)
     private static int winScans = 0, winMaxLines = 0, winMaxBlocks = 0, winMaxInCorridor = 0, winBlacklistedTotal = 0;
     private static final Map<String, Integer> winBlacklisted = new LinkedHashMap<>();
+    private static String winSample = null;
+    private static int lastPlayers = -1;
 
     static void init() {
         file = FMLPaths.CONFIGDIR.get().resolve("blockscan-stats.json");
@@ -80,6 +82,15 @@ public final class Recap {
             data.days.computeIfAbsent(today, k -> new TreeMap<>()).merge(r, 1, Integer::sum);
             data.variants.computeIfAbsent(today, k -> new TreeMap<>()).merge(p.variant(), 1, Integer::sum);
         }
+    }
+
+    static void setPlayers(int n) {
+        synchronized (LOCK) { lastPlayers = n; }
+    }
+
+    /** Échantillon brut des textes lus quand rien n'est reconnu (gardé une fois par fenêtre). */
+    static void sample(String s) {
+        synchronized (LOCK) { if (winSample == null) winSample = s; }
     }
 
     /** Appelé à chaque scan : sert à savoir ce que le mod voit réellement. */
@@ -165,6 +176,7 @@ public final class Recap {
             hourTotal = 0;
             winScans = winMaxLines = winMaxBlocks = winMaxInCorridor = winBlacklistedTotal = 0;
             winBlacklisted.clear();
+            winSample = null;
         }
         post(msg);
     }
@@ -180,6 +192,8 @@ public final class Recap {
             d.append(" (").append(String.join(", ", winBlacklisted.entrySet().stream().limit(8)
                     .map(e -> e.getKey() + " x" + e.getValue()).toList())).append(")");
         }
+        if (lastPlayers >= 0) d.append("\nJoueurs en ligne (liste du tab, toi compris) : ").append(lastPlayers);
+        if (winSample != null && winMaxBlocks == 0) d.append("\nTextes lus (exemples) :\n```").append(winSample).append("```");
         if (hourTotal == 0) {
             d.append("\nPiste : ");
             if (winScans == 0) d.append("aucun scan, tu n'étais pas dans un monde ou le mod ne tourne pas.");

@@ -43,6 +43,22 @@ public class Config {
                     "Laisse vide pour ne pas mettre d'image.")
             .define("imageUrlTemplate", "https://minecraft.wiki/w/Special:FilePath/Invicon_{name_title}.png");
 
+    public static final ModConfigSpec.IntValue PLAYER_THRESHOLD = B
+            .comment("Nombre de joueurs en ligne (liste du tab, toi compris) qui déclenche un message Discord. 0 = désactivé.")
+            .defineInRange("playerAlertThreshold", 0, 0, 1000);
+
+    public static final ModConfigSpec.ConfigValue<String> PLAYER_MODE = B
+            .comment("up = prévenir quand le seuil est atteint, down = quand on repasse dessous, both = les deux.")
+            .defineInList("playerAlertMode", "up", List.of("up", "down", "both"));
+
+    public static final ModConfigSpec.BooleanValue PING_BLOCKS = B
+            .comment("Ajoute @everyone aux messages de nouveaux blocs.")
+            .define("pingEveryoneOnBlocks", true);
+
+    public static final ModConfigSpec.BooleanValue PING_PLAYERS = B
+            .comment("Ajoute @everyone aux messages de nombre de joueurs.")
+            .define("pingEveryoneOnPlayers", true);
+
     public static final ModConfigSpec.IntValue RECAP_MINUTES = B
             .comment("Intervalle du récap Discord, en minutes (1 = un récap par minute, pratique pour tester).")
             .defineInRange("recapEveryMinutes", 60, 1, 1440);

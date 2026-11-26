@@ -30,6 +30,10 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
 - `recapEveryMinutes` : intervalle du récap Discord (60 par défaut, mets 1 pour un récap par minute pendant les tests).
 - `recapDiagnostics` : ajoute au récap ce que le mod voit (textes lus, blocs reconnus, blocs hors couloir, blocs de la
   blacklist vus mais non envoyés) et une piste quand 0 bloc est compté.
+- `playerAlertThreshold` / `playerAlertMode` : message Discord quand le nombre de joueurs (liste du tab) atteint
+  (`up`), repasse sous (`down`) ou les deux (`both`) ce nombre. 0 = désactivé.
+- `pingEveryoneOnBlocks` / `pingEveryoneOnPlayers` : ajoute @everyone aux messages de blocs / de joueurs.
+  (Le webhook ne peut pinguer @everyone que si le rôle @everyone a la permission "Mentionner @everyone" dans le salon.)
 - `debugDump` : écrit dans `logs/latest.log` les textes lus et, pour chaque bloc, sa distance devant toi / sur le côté
   et s'il est dans le couloir.
 

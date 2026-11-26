@@ -26,13 +26,14 @@ final class Discord {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private static final ConcurrentLinkedQueue<JsonObject> PENDING = new ConcurrentLinkedQueue<>();
     private static final int MAX_QUEUE = 300;
+    private static ScheduledExecutorService ex;
     private static boolean started = false;
     private static boolean warnedNoWebhook = false;
 
     static synchronized void start() {
         if (started) return;
         started = true;
-        ScheduledExecutorService ex = Executors.newSingleThreadScheduledExecutor(r -> {
+        ex = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "BlockScan-discord");
             t.setDaemon(true);
             return t;
@@ -40,6 +41,28 @@ final class Discord {
         ex.scheduleWithFixedDelay(() -> {
             try { flushOne(); } catch (Throwable t) { BlockScan.LOGGER.warn("[BlockScan] discord : {}", t.toString()); }
         }, 3, 3, TimeUnit.SECONDS);
+    }
+
+    /** Envoi immédiat mais hors du thread du jeu. */
+    static void sendAsync(JsonObject payload) {
+        if (ex != null) ex.execute(() -> sendNow(payload));
+    }
+
+    /** Message texte avec (ou sans) @everyone. */
+    static JsonObject ping(String content, boolean everyone) {
+        JsonObject o = new JsonObject();
+        o.addProperty("username", "BlockScan");
+        o.addProperty("content", everyone ? "@everyone " + content : content);
+        if (everyone) allowEveryone(o);
+        return o;
+    }
+
+    private static void allowEveryone(JsonObject o) {
+        JsonObject am = new JsonObject();
+        JsonArray parse = new JsonArray();
+        parse.add("everyone");
+        am.add("parse", parse);
+        o.add("allowed_mentions", am);
     }
 
     static void enqueueBlock(Scanner.Parsed p) {
@@ -68,6 +91,10 @@ final class Discord {
         while (embeds.size() < 10 && (e = PENDING.poll()) != null) embeds.add(e);
         JsonObject o = new JsonObject();
         o.addProperty("username", "BlockScan");
+        if (Config.PING_BLOCKS.getAsBoolean()) {
+            o.addProperty("content", "@everyone");
+            allowEveryone(o);
+        }
         o.add("embeds", embeds);
         sendNow(o);
     }
