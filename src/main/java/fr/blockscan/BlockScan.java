@@ -17,6 +17,7 @@ public class BlockScan {
 
     public BlockScan(ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, Config.SPEC);
+        Discord.start();
         Recap.init();
     }
 }

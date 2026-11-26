@@ -18,13 +18,13 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * Lit les hologrammes (entités avec un nom affiché) autour du joueur, regroupe les lignes
+ * Lit les hologrammes (entités avec un nom affiché) dans un couloir devant le joueur, regroupe les lignes
  * empilées, puis reconnaît : [variante] nom / rareté / "$X/s" / "$prix".
  */
 @EventBusSubscriber(modid = BlockScan.MODID, value = Dist.CLIENT)
 public class Scanner {
     private static final Pattern INCOME = Pattern.compile("^\\$[\\d.,]+\\s?[KMBTQkmbtq]?\\s*/\\s*s$");
-    // Blocs déjà comptés. Un bloc = une entité : compté une seule fois tant qu'il existe, puis oublié quand il disparaît.
+    // Un bloc = une entité : compté une seule fois tant qu'il existe, puis oublié quand il disparaît.
     private static final Set<String> SEEN = new HashSet<>();
     private static int tick = 0;
 
@@ -43,34 +43,57 @@ public class Scanner {
         if (level == null || player == null) return;
         if (++tick % 10 != 0) return; // 2 scans par seconde
 
-        double range = Config.RANGE.getAsInt();
+        double px = player.getX(), pz = player.getZ();
+        double yaw = Math.toRadians(player.getYRot());
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw); // devant toi (à plat)
+        double rx = Math.cos(yaw), rz = Math.sin(yaw);  // ta droite (à plat)
+        double minD = Config.MIN_DISTANCE.getAsInt();
+        double maxD = Config.MAX_DISTANCE.getAsInt();
+        double halfW = Config.CORRIDOR_WIDTH.getAsInt() / 2.0;
+        double reach = maxD + 4;
+
+        // On ne regarde que ce qui est dans un rayon horizontal (la hauteur est illimitée).
         List<Line> lines = new ArrayList<>();
         for (Entity e : level.entitiesForRendering()) {
-            if (e.distanceToSqr(player) > range * range) continue;
+            double dx = e.getX() - px, dz = e.getZ() - pz;
+            if (dx * dx + dz * dz > reach * reach) continue;
             String text = Texts.of(e);
             if (text == null || text.isBlank()) continue;
             lines.add(new Line(e.getId(), e.getX(), e.getY(), e.getZ(), text.trim()));
         }
 
-        if (Config.DEBUG_DUMP.getAsBoolean() && tick % 100 == 0) {
-            BlockScan.LOGGER.info("[BlockScan] {} lignes de texte autour de toi :", lines.size());
-            for (Line l : lines) BlockScan.LOGGER.info("  id={} ({}, {}, {}) \"{}\"", l.id, fmt(l.x), fmt(l.y), fmt(l.z), l.text);
+        List<Parsed> blocks = new ArrayList<>();
+        for (List<Line> group : group(lines)) {
+            Parsed p = parse(group);
+            if (p != null) blocks.add(p);
+        }
+
+        boolean dump = Config.DEBUG_DUMP.getAsBoolean() && tick % 100 == 0;
+        if (dump) {
+            BlockScan.LOGGER.info("[BlockScan] {} lignes de texte, {} blocs reconnus (cap {} deg) :", lines.size(), blocks.size(),
+                    fmt(player.getYRot()));
+            for (Line l : lines) BlockScan.LOGGER.info("  texte id={} ({}, {}, {}) \"{}\"", l.id, fmt(l.x), fmt(l.y), fmt(l.z), l.text);
         }
 
         Set<String> current = new HashSet<>();
-        for (List<Line> group : group(lines)) {
-            Parsed p = parse(group);
-            if (p == null) continue;
+        for (Parsed p : blocks) {
+            double dx = p.x - px, dz = p.z - pz;
+            double forward = dx * fx + dz * fz;
+            double lateral = dx * rx + dz * rz;
+            boolean inCorridor = forward >= minD && forward <= maxD && Math.abs(lateral) <= halfW;
+            if (dump) {
+                BlockScan.LOGGER.info("  bloc {} | {} | {} | {} | devant={} cote={} -> {}", p.fullName(), p.rarity, p.income, p.price,
+                        fmt(forward), fmt(lateral), inCorridor ? "DANS le couloir" : "hors couloir");
+            }
+
             String key = p.id + "|" + p.fullName() + "|" + p.rarity;
             current.add(key);
             if (SEEN.contains(key)) continue;
-            if (!inZone(p.x, p.y, p.z)) continue;
+            if (!inCorridor) continue;
             if (blacklisted(p)) continue;
             SEEN.add(key);
             Recap.record(p);
-            boolean alert = isAlert(p);
-            if (alert) BlockScan.LOGGER.info("[BlockScan] ALERTE : {} ({}) {}", p.fullName(), p.rarity, p.income);
-            if (alert || Config.NOTIFY_ALL.getAsBoolean()) Discord.enqueueBlock(p);
+            Discord.enqueueBlock(p);
         }
         SEEN.retainAll(current); // oublie les blocs qui ont disparu
     }
@@ -158,39 +181,6 @@ public class Scanner {
             }
         }
         return false;
-    }
-
-    static boolean isAlert(Parsed p) {
-        String r = p.rarity.toLowerCase(Locale.ROOT);
-        String n = p.fullName().toLowerCase(Locale.ROOT);
-        for (String a : Config.ALERT_RARITIES.get()) if (!a.isBlank() && r.contains(a.toLowerCase(Locale.ROOT))) return true;
-        for (String a : Config.ALERT_VARIANTS.get()) if (!a.isBlank() && p.variant.equalsIgnoreCase(a.trim())) return true;
-        for (String a : Config.ALERT_NAME_CONTAINS.get()) if (!a.isBlank() && n.contains(a.toLowerCase(Locale.ROOT))) return true;
-        return false;
-    }
-
-    private static boolean inZone(double x, double y, double z) {
-        List<? extends String> inc = Config.INCLUDE_BOXES.get();
-        if (!inc.isEmpty()) {
-            boolean ok = false;
-            for (String b : inc) if (inBox(b, x, y, z)) { ok = true; break; }
-            if (!ok) return false;
-        }
-        for (String b : Config.EXCLUDE_BOXES.get()) if (inBox(b, x, y, z)) return false;
-        return true;
-    }
-
-    private static boolean inBox(String s, double x, double y, double z) {
-        try {
-            String[] p = s.split(",");
-            double[] v = new double[6];
-            for (int i = 0; i < 6; i++) v[i] = Double.parseDouble(p[i].trim());
-            return x >= Math.min(v[0], v[3]) && x <= Math.max(v[0], v[3])
-                    && y >= Math.min(v[1], v[4]) && y <= Math.max(v[1], v[4])
-                    && z >= Math.min(v[2], v[5]) && z <= Math.max(v[2], v[5]);
-        } catch (Exception ex) {
-            return false;
-        }
     }
 
     private static String fmt(double d) { return String.format(Locale.ROOT, "%.1f", d); }

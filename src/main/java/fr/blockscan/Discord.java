@@ -7,30 +7,69 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-/** Envoi vers le webhook Discord. Les embeds de blocs passent par une file pour ne jamais bloquer le jeu. */
+/**
+ * Envoi vers le webhook Discord. Les blocs sont mis en file et envoyés par paquets (jusqu'à 10 embeds par message)
+ * toutes les 3 secondes : ça respecte les limites de Discord et ne bloque jamais le jeu.
+ */
 final class Discord {
     private Discord() {}
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-    private static final ExecutorService QUEUE = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "BlockScan-discord");
-        t.setDaemon(true);
-        return t;
-    });
+    private static final ConcurrentLinkedQueue<JsonObject> PENDING = new ConcurrentLinkedQueue<>();
+    private static final int MAX_QUEUE = 300;
+    private static boolean started = false;
+    private static boolean warnedNoWebhook = false;
+
+    static synchronized void start() {
+        if (started) return;
+        started = true;
+        ScheduledExecutorService ex = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "BlockScan-discord");
+            t.setDaemon(true);
+            return t;
+        });
+        ex.scheduleWithFixedDelay(() -> {
+            try { flushOne(); } catch (Throwable t) { BlockScan.LOGGER.warn("[BlockScan] discord : {}", t.toString()); }
+        }, 3, 3, TimeUnit.SECONDS);
+    }
 
     static void enqueueBlock(Scanner.Parsed p) {
-        JsonObject payload = blockEmbed(p);
-        QUEUE.execute(() -> {
-            sendNow(payload);
-            try { Thread.sleep(1200); } catch (InterruptedException ignored) { } // reste sous la limite de Discord
-        });
+        PENDING.add(blockEmbed(p));
+        while (PENDING.size() > MAX_QUEUE) PENDING.poll(); // sécurité anti-emballement
+    }
+
+    /** Envoie ce qui reste en file (utilisé à la fermeture du jeu). */
+    static void flushAll() {
+        for (int i = 0; i < 3 && !PENDING.isEmpty(); i++) flushOne();
+    }
+
+    private static void flushOne() {
+        if (PENDING.isEmpty()) return;
+        String url = Config.WEBHOOK.get();
+        if (url == null || url.isBlank()) {
+            if (!warnedNoWebhook) {
+                BlockScan.LOGGER.warn("[BlockScan] discordWebhook est vide : les blocs ne sont pas envoyés.");
+                warnedNoWebhook = true;
+            }
+            PENDING.clear();
+            return;
+        }
+        JsonArray embeds = new JsonArray();
+        JsonObject e;
+        while (embeds.size() < 10 && (e = PENDING.poll()) != null) embeds.add(e);
+        JsonObject o = new JsonObject();
+        o.addProperty("username", "BlockScan");
+        o.add("embeds", embeds);
+        sendNow(o);
     }
 
     static JsonObject text(String content) {
@@ -63,13 +102,7 @@ final class Discord {
             thumb.addProperty("url", img);
             embed.add("thumbnail", thumb);
         }
-
-        JsonArray embeds = new JsonArray();
-        embeds.add(embed);
-        JsonObject o = new JsonObject();
-        o.addProperty("username", "BlockScan");
-        o.add("embeds", embeds);
-        return o;
+        return embed;
     }
 
     private static JsonObject field(String name, String value, boolean inline) {
@@ -103,7 +136,7 @@ final class Discord {
         return tpl.replace("{name_title}", title).replace("{id}", id);
     }
 
-    /** Envoi bloquant (à appeler depuis un thread à part, ou à la fermeture du jeu). Un seul nouvel essai si Discord limite le débit. */
+    /** Envoi bloquant (thread à part, ou fermeture du jeu). Un seul nouvel essai si Discord limite le débit. */
     static void sendNow(JsonObject payload) {
         String url = Config.WEBHOOK.get();
         if (url == null || url.isBlank()) {
