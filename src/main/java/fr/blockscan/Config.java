@@ -49,7 +49,7 @@ public class Config {
 
     public static final ModConfigSpec.ConfigValue<String> PLAYER_MODE = B
             .comment("up = prévenir quand le seuil est atteint, down = quand on repasse dessous, both = les deux.")
-            .defineInList("playerAlertMode", "up", List.of("up", "down", "both"));
+            .define("playerAlertMode", "up", o -> o instanceof String v && (v.equals("up") || v.equals("down") || v.equals("both")));
 
     public static final ModConfigSpec.BooleanValue PING_BLOCKS = B
             .comment("Ajoute @everyone aux messages de nouveaux blocs.")
