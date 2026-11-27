@@ -26,6 +26,7 @@ public final class Recap {
         Map<String, Map<String, Integer>> days = new TreeMap<>();     // date -> rareté -> nombre
         Map<String, Map<String, Integer>> variants = new TreeMap<>(); // date -> variante -> nombre
         String lastDailySent = "";
+        Map<String, Map<String, Integer>> allRarity = new TreeMap<>(); // date -> rareté -> nombre, blacklist comprise
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -60,6 +61,7 @@ public final class Recap {
         if (data.days == null) data.days = new TreeMap<>();
         if (data.variants == null) data.variants = new TreeMap<>();
         if (data.lastDailySent == null) data.lastDailySent = "";
+        if (data.allRarity == null) data.allRarity = new TreeMap<>();
 
         ScheduledExecutorService ex = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "BlockScan-recap");
@@ -68,6 +70,10 @@ public final class Recap {
         });
         ex.scheduleAtFixedRate(Recap::tickSafe, 10, 10, TimeUnit.SECONDS);
         ex.schedule(Recap::sendPendingDaily, 30, TimeUnit.SECONDS);
+        ex.schedule(() -> {
+            try { sendProbabilities("Probabilités par rareté (cumul, ouverture du jeu)"); }
+            catch (Throwable t) { BlockScan.LOGGER.warn("[BlockScan] erreur probabilités : {}", t.toString()); }
+        }, 40, TimeUnit.SECONDS);
 
         // Envoyé à la fermeture du jeu (fermeture normale)
         Runtime.getRuntime().addShutdownHook(new Thread(Recap::onShutdown, "BlockScan-shutdown"));
@@ -83,6 +89,7 @@ public final class Recap {
             sessionTotal++;
             data.days.computeIfAbsent(today, k -> new TreeMap<>()).merge(r, 1, Integer::sum);
             data.variants.computeIfAbsent(today, k -> new TreeMap<>()).merge(p.variant(), 1, Integer::sum);
+            data.allRarity.computeIfAbsent(today, k -> new TreeMap<>()).merge(r, 1, Integer::sum);
         }
     }
 
@@ -118,6 +125,7 @@ public final class Recap {
         synchronized (LOCK) {
             winBlacklistedTotal++;
             winBlacklisted.merge(p.fullName(), 1, Integer::sum);
+            data.allRarity.computeIfAbsent(LocalDate.now().toString(), k -> new TreeMap<>()).merge(p.rarity().trim(), 1, Integer::sum);
         }
     }
 
@@ -164,6 +172,7 @@ public final class Recap {
             Discord.flushAll();
             sendHourly("Récap de fin de session");
             sendDaily(LocalDate.now().toString(), true);
+            sendProbabilities("Probabilités par rareté (cumul, fermeture du jeu)");
             save();
         } catch (Throwable ignored) {
         }
@@ -269,6 +278,32 @@ public final class Recap {
             if (var != null) sb.append("Par variante : ").append(join(var));
             msg = sb.toString();
             if (!partial) data.lastDailySent = date;
+        }
+        post(msg);
+    }
+
+    /** Probabilité observée de chaque rareté sur tout l'historique (tous les blocs vus dans le couloir, blacklist comprise). */
+    private static void sendProbabilities(String title) {
+        String msg;
+        synchronized (LOCK) {
+            Map<String, Integer> total = new TreeMap<>();
+            for (Map<String, Integer> day : data.allRarity.values()) {
+                for (Map.Entry<String, Integer> e : day.entrySet()) total.merge(e.getKey(), e.getValue(), Integer::sum);
+            }
+            int all = sum(total);
+            if (all == 0) return;
+
+            java.util.List<Map.Entry<String, Integer>> sorted = new java.util.ArrayList<>(total.entrySet());
+            sorted.sort((a, b) -> b.getValue() - a.getValue());
+
+            StringBuilder sb = new StringBuilder("**" + title + "** - Steal A Block\n");
+            sb.append("Blocs vus au total : ").append(all).append(" (sur ").append(data.allRarity.size()).append(" jour(s))\n");
+            for (Map.Entry<String, Integer> e : sorted) {
+                sb.append("- ").append(e.getKey()).append(" : ").append(e.getValue()).append(" (")
+                        .append(String.format(Locale.ROOT, "%.2f", 100.0 * e.getValue() / all)).append(" %)\n");
+            }
+            if (all < 200) sb.append("*Peu de données : ces pourcentages ne sont pas encore fiables.*");
+            msg = sb.toString();
         }
         post(msg);
     }

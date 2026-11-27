@@ -37,6 +37,11 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
 - `debugDump` : écrit dans `logs/latest.log` les textes lus et, pour chaque bloc, sa distance devant toi / sur le côté
   et s'il est dans le couloir.
 
+## Probabilités par rareté
+À l'ouverture et à la fermeture du jeu, un message Discord donne, pour chaque rareté, le nombre de blocs vus et le
+pourcentage sur tout l'historique. Tous les blocs qui passent dans le couloir comptent, blacklist comprise.
+Ces comptes démarrent avec cette version (ils sont dans `config/blockscan-stats.json`).
+
 ## Premier test
 1. Mets ton webhook dans la config, lance le jeu avec `debugDump = true`.
 2. Place-toi face au tapis, à plus de 20 blocs, et regarde `logs/latest.log` (cherche `[BlockScan]`).
