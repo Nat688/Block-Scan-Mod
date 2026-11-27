@@ -44,6 +44,8 @@ public final class Recap {
     private static int winScans = 0, winMaxLines = 0, winMaxBlocks = 0, winMaxInCorridor = 0, winBlacklistedTotal = 0;
     private static final Map<String, Integer> winBlacklisted = new LinkedHashMap<>();
     private static String winSample = null;
+    private static int winMaxUnrec = 0;
+    private static final java.util.Set<String> winUnrec = new java.util.LinkedHashSet<>();
     private static int lastPlayers = -1;
 
     static void init() {
@@ -81,6 +83,14 @@ public final class Recap {
             sessionTotal++;
             data.days.computeIfAbsent(today, k -> new TreeMap<>()).merge(r, 1, Integer::sum);
             data.variants.computeIfAbsent(today, k -> new TreeMap<>()).merge(p.variant(), 1, Integer::sum);
+        }
+    }
+
+    /** Groupes de texte du couloir qui ressemblent à un bloc mais n'ont pas été reconnus. */
+    static void unrecognized(int n, java.util.List<String> samples) {
+        synchronized (LOCK) {
+            winMaxUnrec = Math.max(winMaxUnrec, n);
+            for (String s : samples) if (winUnrec.size() < 3) winUnrec.add(s);
         }
     }
 
@@ -177,6 +187,8 @@ public final class Recap {
             winScans = winMaxLines = winMaxBlocks = winMaxInCorridor = winBlacklistedTotal = 0;
             winBlacklisted.clear();
             winSample = null;
+            winMaxUnrec = 0;
+            winUnrec.clear();
         }
         post(msg);
     }
@@ -189,8 +201,24 @@ public final class Recap {
                 .append(" dont ").append(winMaxInCorridor).append(" dans le couloir\n");
         d.append("Blacklist (vus mais non envoyés) : ").append(winBlacklistedTotal);
         if (!winBlacklisted.isEmpty()) {
-            d.append(" (").append(String.join(", ", winBlacklisted.entrySet().stream().limit(8)
-                    .map(e -> e.getKey() + " x" + e.getValue()).toList())).append(")");
+            java.util.List<Map.Entry<String, Integer>> sorted = new java.util.ArrayList<>(winBlacklisted.entrySet());
+            sorted.sort((a, b) -> b.getValue() - a.getValue());
+            StringBuilder names = new StringBuilder();
+            int shown = 0;
+            for (Map.Entry<String, Integer> e : sorted) {
+                String item = e.getKey() + " x" + e.getValue();
+                if (names.length() + item.length() > 600) break; // reste sous la limite d'un message Discord
+                if (names.length() > 0) names.append(", ");
+                names.append(item);
+                shown++;
+            }
+            d.append(" (").append(names);
+            if (shown < sorted.size()) d.append(", +").append(sorted.size() - shown).append(" autres noms");
+            d.append(")");
+        }
+        if (winMaxUnrec > 0) {
+            d.append("\nNon reconnus dans le couloir (max sur un scan) : ").append(winMaxUnrec);
+            if (!winUnrec.isEmpty()) d.append("\n```").append(String.join("\n", winUnrec)).append("```");
         }
         if (lastPlayers >= 0) d.append("\nJoueurs en ligne (liste du tab, toi compris) : ").append(lastPlayers);
         if (winSample != null && winMaxBlocks == 0) d.append("\nTextes lus (exemples) :\n```").append(winSample).append("```");

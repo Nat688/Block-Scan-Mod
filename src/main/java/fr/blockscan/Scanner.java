@@ -88,9 +88,11 @@ public class Scanner {
         groups.addAll(group(singles));
 
         List<Parsed> blocks = new ArrayList<>();
+        List<List<Line>> unparsed = new ArrayList<>();
         for (List<Line> g : groups) {
             Parsed p = parse(g);
             if (p != null) blocks.add(p);
+            else if (looksLikeBlock(g)) unparsed.add(g);
         }
 
         // Rien de reconnu : on garde un échantillon brut des textes pour le récap Discord
@@ -131,6 +133,23 @@ public class Scanner {
         }
         SEEN.retainAll(current);       // oublie les blocs qui ont disparu
         SEEN_BLACK.retainAll(current);
+
+        // Groupes de texte avec un "$" que le mod n'a pas su lire, dans le couloir
+        int unrec = 0;
+        List<String> unrecSamples = new ArrayList<>();
+        for (List<Line> g : unparsed) {
+            Line ref = g.get(0);
+            double dx = ref.x - px, dz = ref.z - pz;
+            double forward = dx * fx + dz * fz;
+            double lateral = dx * rx + dz * rz;
+            if (forward >= minD && forward <= maxD && Math.abs(lateral) <= halfW) {
+                unrec++;
+                String d = describeGroup(g);
+                if (unrecSamples.size() < 3) unrecSamples.add(d);
+                if (dump) BlockScan.LOGGER.info("  NON RECONNU devant={} cote={} : {}", fmt(forward), fmt(lateral), d);
+            }
+        }
+        Recap.unrecognized(unrec, unrecSamples);
         Recap.scan(lines.size(), blocks.size(), inCorr);
     }
 
@@ -256,6 +275,19 @@ public class Scanner {
             }
         }
         return false;
+    }
+
+    /** Un groupe d'au moins 2 lignes avec un "$" : ça ressemble à un bloc (ça exclut les prix isolés des socles). */
+    private static boolean looksLikeBlock(List<Line> g) {
+        if (g.size() < 2) return false;
+        for (Line l : g) if (l.text.indexOf('$') >= 0) return true;
+        return false;
+    }
+
+    private static String describeGroup(List<Line> g) {
+        List<String> parts = new ArrayList<>();
+        for (Line l : g) parts.add(esc(l.text));
+        return "[" + String.join(" / ", parts) + "]";
     }
 
     /** Montre les textes bruts (caractères spéciaux visibles) : pour comprendre pourquoi rien n'est reconnu. */
