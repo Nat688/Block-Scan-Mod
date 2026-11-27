@@ -196,34 +196,49 @@ public class Scanner {
         String income = m.group().replaceAll("\\s+", "");
         String after = line.substring(m.end()).trim();
 
-        String rarity, nameText;
+        String rarity;
+        List<String> nameLines = new ArrayList<>();
         if (before.isEmpty()) {
             if (inc < 1) return null;
             rarity = g.get(inc - 1).text;            // la ligne juste avant le revenu
-            nameText = joinLines(g, 0, inc - 1);
+            for (int i = 0; i < inc - 1; i++) nameLines.add(g.get(i).text);
         } else {
-            String pre = joinLines(g, 0, inc);
-            String all = (pre.isEmpty() ? "" : pre + " ") + before;
-            int sp = all.lastIndexOf(' ');
-            if (sp < 0) return null;
-            rarity = all.substring(sp + 1);          // dernier mot avant le revenu
-            nameText = all.substring(0, sp);
+            for (int i = 0; i < inc; i++) nameLines.add(g.get(i).text);
+            int sp = before.lastIndexOf(' ');
+            if (sp < 0) {
+                rarity = before;                     // seulement la rareté avant le revenu
+            } else {
+                rarity = before.substring(sp + 1);   // dernier mot avant le revenu
+                nameLines.add(before.substring(0, sp));
+            }
         }
         rarity = tidy(rarity);
-        nameText = tidy(nameText);
-        if (rarity.isEmpty() || nameText.isEmpty()) return null;
+        List<String> names = new ArrayList<>();
+        for (String n : nameLines) {
+            String t = tidy(n);
+            if (!t.isEmpty()) names.add(t);
+        }
+        if (rarity.isEmpty() || names.isEmpty()) return null;
 
-        // Variante = premier mot du nom s'il fait partie de la liste (Golden, Diamond, Rainbow), sinon "Base"
+        // Variante (Golden, Diamond, Rainbow), sinon "Base".
+        // 1) Ligne à part : la 1re ligne est exactement une variante et il reste un nom en dessous.
+        // 2) Sinon, 1er mot du nom, sauf si le reste n'est qu'un mot générique ("Diamond Block" reste un bloc Base).
         String variant = "Base";
-        String base = nameText;
-        int sp = nameText.indexOf(' ');
-        if (sp > 0) {
-            String first = nameText.substring(0, sp);
-            for (String v : Config.VARIANTS.get()) {
-                if (!v.isBlank() && v.equalsIgnoreCase(first)) {
-                    variant = v;
-                    base = nameText.substring(sp + 1).trim();
-                    break;
+        String base;
+        String firstVariant = variantOf(names.get(0));
+        if (names.size() >= 2 && firstVariant != null) {
+            variant = firstVariant;
+            base = String.join(" ", names.subList(1, names.size()));
+        } else {
+            String full = String.join(" ", names);
+            base = full;
+            int sp = full.indexOf(' ');
+            if (sp > 0) {
+                String fv = variantOf(full.substring(0, sp));
+                String rest = full.substring(sp + 1).trim();
+                if (fv != null && !GENERIC_SUFFIX.contains(rest.toLowerCase(Locale.ROOT))) {
+                    variant = fv;
+                    base = rest;
                 }
             }
         }
@@ -241,6 +256,14 @@ public class Scanner {
         }
         Line ref = g.get(0);
         return new Parsed(ref.id, variant, base, rarity, income, price, ref.x, ref.y, ref.z);
+    }
+
+    private static final Set<String> GENERIC_SUFFIX = Set.of("block", "ore", "bricks", "brick", "plank", "planks", "log", "stone");
+
+    /** Renvoie la variante (avec la casse de la config) si le mot en est une, sinon null. */
+    private static String variantOf(String word) {
+        for (String v : Config.VARIANTS.get()) if (!v.isBlank() && v.equalsIgnoreCase(word)) return v;
+        return null;
     }
 
     private static String joinLines(List<Line> g, int from, int to) {
