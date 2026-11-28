@@ -48,6 +48,7 @@ public final class Recap {
     private static int winMaxUnrec = 0;
     private static int winMaxWithId = 0, winMaxIdTotal = 0;
     private static final Map<String, Integer> winSupports = new LinkedHashMap<>();
+    private static final Map<String, Integer> winRescued = new LinkedHashMap<>();
     private static final java.util.Set<String> winUnrec = new java.util.LinkedHashSet<>();
     private static int lastPlayers = -1;
     private static String lastHoloSample = null;
@@ -105,6 +106,11 @@ public final class Recap {
         }
     }
 
+    /** Un bloc de la blacklist a été envoyé quand même à cause de la whitelist (by = quelle entrée). */
+    static void recordRescued(String by) {
+        synchronized (LOCK) { winRescued.merge(by, 1, Integer::sum); }
+    }
+
     /** Compte les blocs support vus sous les blocs (appelé sous LOCK) : sert à trouver les bons ids pour la whitelist. */
     private static void countSupports(Scanner.Parsed p) {
         if (p.support() == null) return;
@@ -124,6 +130,7 @@ public final class Recap {
             sessionTotal = 0;
             winBlacklisted.clear();
             winBlacklistedTotal = 0;
+            winRescued.clear();
         }
         save();
         BlockScan.LOGGER.info("[BlockScan] statistiques remises à zéro.");
@@ -241,6 +248,7 @@ public final class Recap {
             winMaxWithId = 0;
             winMaxIdTotal = 0;
             winSupports.clear();
+            winRescued.clear();
             winUnrec.clear();
         }
         post(msg);
@@ -275,6 +283,14 @@ public final class Recap {
             d.append(" (").append(names);
             if (shown < sorted.size()) d.append(", +").append(sorted.size() - shown).append(" autres noms");
             d.append(")");
+        }
+        if (!winRescued.isEmpty()) {
+            java.util.List<Map.Entry<String, Integer>> resc = new java.util.ArrayList<>(winRescued.entrySet());
+            resc.sort((a, b) -> b.getValue() - a.getValue());
+            int total = resc.stream().mapToInt(Map.Entry::getValue).sum();
+            d.append("\nSauvés de la blacklist par la whitelist : ").append(total).append(" (")
+                    .append(String.join(", ", resc.stream().limit(6).map(e -> e.getKey() + " x" + e.getValue()).toList()))
+                    .append(")");
         }
         if (winMaxUnrec > 0) {
             d.append("\nNon reconnus dans le couloir (max sur un scan) : ").append(winMaxUnrec);

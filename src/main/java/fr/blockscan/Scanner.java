@@ -160,14 +160,17 @@ public class Scanner {
             current.add(key);
             if (!inCorridor) continue;
             if (SEEN.contains(key) || SEEN_BLACK.contains(key)) continue;
-            if (ignored(p)) {
+            String wlBy = whitelistedBy(p);
+            boolean blacklisted = matches("blacklist", Config.BLACKLIST.get(), p);
+            if (blacklisted && wlBy == null) {
                 SEEN_BLACK.add(key);
                 Recap.recordBlacklisted(p); // vu, compté dans le diagnostic, mais jamais envoyé
                 continue;
             }
+            if (blacklisted) Recap.recordRescued(wlBy); // la blacklist le voulait, la whitelist l'a sauvé : on le note
             SEEN.add(key);
             Recap.record(p);
-            Discord.enqueueBlock(p, whitelisted(p));
+            Discord.enqueueBlock(p, wlBy != null);
         }
         SEEN.retainAll(current);       // oublie les blocs qui ont disparu
         SEEN_BLACK.retainAll(current);
@@ -320,17 +323,25 @@ public class Scanner {
 
     /** Dans la whitelist (nom, id, seuil d'argent) ou posé sur un bloc de la whitelist des supports. */
     static boolean whitelisted(Parsed p) {
-        return matches("whitelist", Config.WHITELIST.get(), p) || supportMatches(p);
+        return whitelistedBy(p) != null;
     }
 
-    private static boolean supportMatches(Parsed p) {
-        if (p.support == null || p.support.isEmpty()) return false;
+    /** Dit POURQUOI un bloc est whitelisté : "whitelist:<entrée>" ou "support:<bloc>", sinon null. */
+    static String whitelistedBy(Parsed p) {
+        String e = matchingEntry("whitelist", Config.WHITELIST.get(), p);
+        if (e != null) return "whitelist:" + e;
+        String sup = supportMatch(p);
+        return sup == null ? null : "support:" + sup;
+    }
+
+    private static String supportMatch(Parsed p) {
+        if (p.support == null || p.support.isEmpty()) return null;
         for (String raw : Config.SUPPORT_WHITELIST.get()) {
             String e = raw.trim();
             if (e.isEmpty() || Toggles.isDisabled("support", e)) continue;
-            for (String id : p.support) if (sameName(id, e)) return true;
+            for (String id : p.support) if (sameName(id, e)) return e;
         }
-        return false;
+        return null;
     }
 
     /** Les 3 premiers blocs non vides sous cette position, du haut vers le bas (ex : red_carpet, black_wool). */
@@ -355,7 +366,8 @@ public class Scanner {
         return matches("blacklist", Config.BLACKLIST.get(), p) && !whitelisted(p);
     }
 
-    private static boolean matches(String listName, List<? extends String> entries, Parsed p) {
+    /** Renvoie l'entrée de la liste qui correspond au bloc (pour savoir laquelle), ou null. */
+    private static String matchingEntry(String listName, List<? extends String> entries, Parsed p) {
         for (String raw : entries) {
             String e = raw.trim();
             if (e.isEmpty() || Toggles.isDisabled(listName, e)) continue; // désactivée dans le menu
@@ -368,24 +380,28 @@ public class Scanner {
                     // "$:500K" = revenu d'au moins 500K/s ; "price:1M" = prix d'au moins 1M
                     double min = parseMoney(val);
                     double have = parseMoney(key.equals("$") ? p.income : p.price);
-                    if (min >= 0 && have >= min) return true;
+                    if (min >= 0 && have >= min) return e;
                     continue;
                 }
                 if (key.equalsIgnoreCase("block") || key.equalsIgnoreCase("id")) {
-                    if (sameName(p.blockId, val)) return true; // "block:black_wool"
+                    if (sameName(p.blockId, val)) return e; // "block:black_wool"
                     continue;
                 }
                 if (key.equalsIgnoreCase("rarity")) {
-                    if (p.rarity.equalsIgnoreCase(val)) return true;
+                    if (p.rarity.equalsIgnoreCase(val)) return e;
                 } else if (key.equalsIgnoreCase(p.variant)
                         && (val.equals("*") || sameName(p.base, val) || sameName(p.blockId, val))) {
-                    return true;
+                    return e;
                 }
             } else if (sameName(p.base, e) || sameName(p.blockId, e)) {
-                return true; // nom affiché ("Black Wool") ou id du bloc ("black_wool")
+                return e; // nom affiché ("Black Wool") ou id du bloc ("black_wool")
             }
         }
-        return false;
+        return null;
+    }
+
+    private static boolean matches(String listName, List<? extends String> entries, Parsed p) {
+        return matchingEntry(listName, entries, p) != null;
     }
 
     /** Compare deux noms sans tenir compte de la casse, de "minecraft:", des espaces, "_" et "-". */
