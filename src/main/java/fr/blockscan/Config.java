@@ -22,6 +22,10 @@ public class Config {
             .comment("Ajoute @everyone aux messages de nouveaux blocs.")
             .define("pingEveryoneOnBlocks", true);
 
+    public static final ModConfigSpec.BooleanValue PING_WHITELIST = B
+            .comment("Les blocs qui correspondent à la whitelist pinguent @everyone, même si pingEveryoneOnBlocks est coupé.")
+            .define("pingEveryoneOnWhitelist", true);
+
     public static final ModConfigSpec.BooleanValue PING_PLAYERS = B
             .comment("Ajoute @everyone aux messages de nombre de joueurs.")
             .define("pingEveryoneOnPlayers", true);
@@ -63,6 +67,7 @@ public class Config {
             .comment("Exceptions à la blacklist : un bloc qui correspond ici est envoyé même s'il est dans la blacklist.",
                     "Même format que la blacklist. Exemple : blacklist \"Dirt Block\" + whitelist \"Rainbow:Dirt Block\"",
                     "ignore tous les Dirt Block sauf le Rainbow. Une whitelist vide ne change rien.",
+                    "Un nom ou un id de bloc marche aussi : \"black_wool\" (ou \"block:black_wool\" pour n'accepter que l'id).",
                     "Seuils d'argent (K, M, B, T, Q) : \"$:500K\" = revenu d'au moins 500K/s, \"price:1M\" = prix d'au moins 1M.")
             .defineListAllowEmpty("whitelist", List.of(), () -> "", o -> o instanceof String);
 

@@ -24,7 +24,9 @@ final class Discord {
     private Discord() {}
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-    private static final ConcurrentLinkedQueue<JsonObject> PENDING = new ConcurrentLinkedQueue<>();
+    private record Pending(JsonObject embed, boolean ping) {}
+
+    private static final ConcurrentLinkedQueue<Pending> PENDING = new ConcurrentLinkedQueue<>();
     private static final int MAX_QUEUE = 300;
     private static ScheduledExecutorService ex;
     private static boolean started = false;
@@ -65,8 +67,10 @@ final class Discord {
         o.add("allowed_mentions", am);
     }
 
-    static void enqueueBlock(Scanner.Parsed p) {
-        PENDING.add(blockEmbed(p));
+    /** whitelisted = le bloc correspond à la whitelist : il peut pinguer même si le ping général est coupé. */
+    static void enqueueBlock(Scanner.Parsed p, boolean whitelisted) {
+        boolean ping = Config.PING_BLOCKS.getAsBoolean() || (whitelisted && Config.PING_WHITELIST.getAsBoolean());
+        PENDING.add(new Pending(blockEmbed(p), ping));
         while (PENDING.size() > MAX_QUEUE) PENDING.poll(); // sécurité anti-emballement
     }
 
@@ -87,11 +91,15 @@ final class Discord {
             return;
         }
         JsonArray embeds = new JsonArray();
-        JsonObject e;
-        while (embeds.size() < 10 && (e = PENDING.poll()) != null) embeds.add(e);
+        boolean anyPing = false;
+        Pending pe;
+        while (embeds.size() < 10 && (pe = PENDING.poll()) != null) {
+            embeds.add(pe.embed());
+            anyPing |= pe.ping();
+        }
         JsonObject o = new JsonObject();
         o.addProperty("username", "BlockScan");
-        if (Config.PING_BLOCKS.getAsBoolean()) {
+        if (anyPing) {
             o.addProperty("content", "@everyone");
             allowEveryone(o);
         }
@@ -117,13 +125,14 @@ final class Discord {
         fields.add(field("Variante", p.variant(), true));
         fields.add(field("Revenu", p.income(), true));
         fields.add(field("Prix", p.price(), true));
+        if (p.blockId() != null) fields.add(field("Bloc", p.blockId(), true));
         embed.add("fields", fields);
 
         JsonObject footer = new JsonObject();
         footer.addProperty("text", "Steal A Block");
         embed.add("footer", footer);
 
-        String img = imageUrl(p.base());
+        String img = imageUrl(p.blockId() != null ? p.blockId() : p.base());
         if (img != null) {
             JsonObject thumb = new JsonObject();
             thumb.addProperty("url", img);
@@ -152,7 +161,7 @@ final class Discord {
     private static String imageUrl(String baseName) {
         String tpl = Config.IMAGE_TEMPLATE.get();
         if (tpl == null || tpl.isBlank()) return null;
-        String clean = baseName.replaceAll("[^A-Za-z0-9 ]", "").trim();
+        String clean = baseName.replace('_', ' ').replaceAll("[^A-Za-z0-9 ]", "").trim();
         if (clean.isEmpty()) return null;
         StringBuilder title = new StringBuilder();
         for (String w : clean.split("\\s+")) {

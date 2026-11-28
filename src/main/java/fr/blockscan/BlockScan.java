@@ -6,6 +6,7 @@ import com.mojang.logging.LogUtils;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
+import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
@@ -23,10 +24,15 @@ public class BlockScan {
         BlockScan.container = container;
         container.registerConfig(ModConfig.Type.CLIENT, Config.SPEC);
         // Menu de réglages : accessible aussi via Mods > BlockScan > Config
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        container.registerExtensionPoint(IConfigScreenFactory.class, (c, parent) -> menu(parent));
         Discord.start();
         Recap.init();
     }
 
     static ModContainer container() { return container; }
+
+    /** Menu de réglages BlockScan (avec le bouton de remise à zéro des stats). */
+    static ConfigurationScreen menu(Screen parent) {
+        return new ConfigurationScreen(container, parent, StatsSectionScreen::new);
+    }
 }

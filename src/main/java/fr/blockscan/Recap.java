@@ -46,6 +46,7 @@ public final class Recap {
     private static final Map<String, Integer> winBlacklisted = new LinkedHashMap<>();
     private static String winSample = null;
     private static int winMaxUnrec = 0;
+    private static int winMaxWithId = 0, winMaxIdTotal = 0;
     private static final java.util.Set<String> winUnrec = new java.util.LinkedHashSet<>();
     private static int lastPlayers = -1;
 
@@ -98,6 +99,32 @@ public final class Recap {
         synchronized (LOCK) {
             winMaxUnrec = Math.max(winMaxUnrec, n);
             for (String s : samples) if (winUnrec.size() < 3) winUnrec.add(s);
+        }
+    }
+
+    /** Remet à zéro toutes les statistiques de blocs (bouton du menu) : historique, luck, probabilités, compteurs. */
+    static void resetStats() {
+        synchronized (LOCK) {
+            data.days.clear();
+            data.variants.clear();
+            data.allRarity.clear();
+            data.lastDailySent = "";
+            hourRarity.clear();
+            hourVariant.clear();
+            hourTotal = 0;
+            sessionTotal = 0;
+            winBlacklisted.clear();
+            winBlacklistedTotal = 0;
+        }
+        save();
+        BlockScan.LOGGER.info("[BlockScan] statistiques remises à zéro.");
+    }
+
+    /** Combien de blocs ont un id de bloc détecté (entité sous l'hologramme). */
+    static void ids(int withId, int total) {
+        synchronized (LOCK) {
+            winMaxWithId = Math.max(winMaxWithId, withId);
+            winMaxIdTotal = Math.max(winMaxIdTotal, total);
         }
     }
 
@@ -197,6 +224,8 @@ public final class Recap {
             winBlacklisted.clear();
             winSample = null;
             winMaxUnrec = 0;
+            winMaxWithId = 0;
+            winMaxIdTotal = 0;
             winUnrec.clear();
         }
         post(msg);
@@ -208,6 +237,7 @@ public final class Recap {
         d.append(winScans).append(" scans, textes lus (max) ").append(winMaxLines)
                 .append(", blocs reconnus (max) ").append(winMaxBlocks)
                 .append(" dont ").append(winMaxInCorridor).append(" dans le couloir\n");
+        d.append("ID du bloc détecté (max sur un scan) : ").append(winMaxWithId).append("/").append(winMaxIdTotal).append("\n");
         d.append("Blacklist (vus mais non envoyés) : ").append(winBlacklistedTotal);
         if (!winBlacklisted.isEmpty()) {
             java.util.List<Map.Entry<String, Integer>> sorted = new java.util.ArrayList<>(winBlacklisted.entrySet());

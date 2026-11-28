@@ -1,11 +1,9 @@
 {
   "key.blockscan.open_menu": "Open BlockScan menu",
   "key.category.blockscan.main": "BlockScan",
-
   "blockscan.configuration.title": "BlockScan Settings",
   "blockscan.configuration.section.blockscan.client.toml": "BlockScan Settings",
   "blockscan.configuration.section.blockscan.client.toml.title": "BlockScan Settings",
-
   "blockscan.configuration.discordWebhook": "Discord: webhook URL",
   "blockscan.configuration.imageUrlTemplate": "Discord: block image source",
   "blockscan.configuration.pingEveryoneOnBlocks": "Discord: @everyone on blocks",
@@ -21,5 +19,11 @@
   "blockscan.configuration.variants": "Filter: known variants",
   "blockscan.configuration.playerAlertThreshold": "Players: alert threshold",
   "blockscan.configuration.playerAlertMode": "Players: mode (up / down / both)",
-  "blockscan.configuration.debugDump": "Debug: write to logs"
+  "blockscan.configuration.debugDump": "Debug: write to logs",
+  "blockscan.configuration.pingEveryoneOnWhitelist": "Discord: @everyone on whitelist",
+  "blockscan.configuration.resetStats": "Block statistics",
+  "blockscan.configuration.resetStats.tooltip": "Resets the history of seen blocks: luck, rarity probabilities and counters. Your settings are kept.",
+  "blockscan.configuration.resetStats.button": "Reset",
+  "blockscan.configuration.resetStats.confirm.title": "Reset stats?",
+  "blockscan.configuration.resetStats.confirm.message": "All block history will be erased (luck, probabilities, counters). Your settings are kept. This cannot be undone."
 }

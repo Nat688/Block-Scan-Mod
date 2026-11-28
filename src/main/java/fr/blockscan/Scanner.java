@@ -17,7 +17,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 
 /**
  * Lit les hologrammes (entités avec un nom affiché) dans un couloir devant le joueur, regroupe les lignes
@@ -35,16 +34,20 @@ public class Scanner {
     record Line(int id, double x, double y, double z, String text) {}
 
     record Parsed(int id, String variant, String base, String rarity, String income, String price,
-                  double x, double y, double z) {
+                  double x, double y, double z, String blockId) {
         String fullName() { return variant.equals("Base") ? base : variant + " " + base; }
+        Parsed withBlock(String b) { return new Parsed(id, variant, base, rarity, income, price, x, y, z, b); }
     }
+
+    /** Une entité autour de toi : sa position, le bloc qu'elle montre (peut être null) et son type (debug). */
+    record Ent(double x, double y, double z, String blockId, String type) {}
 
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         // Les touches ne sont pas transmises au jeu quand un écran est ouvert : pas besoin de le vérifier.
         while (Keys.OPEN_MENU.get().consumeClick()) {
-            mc.gui.setScreen(new ConfigurationScreen(BlockScan.container(), null));
+            mc.gui.setScreen(BlockScan.menu(null));
         }
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;
@@ -64,6 +67,8 @@ public class Scanner {
         double maxD = Config.MAX_DISTANCE.getAsInt();
         double halfW = Config.CORRIDOR_WIDTH.getAsInt() / 2.0;
         double reach = maxD + 4;
+        boolean dump = Config.DEBUG_DUMP.getAsBoolean() && tick % 100 == 0;
+        List<Ent> ents = new ArrayList<>();
 
         // On ne regarde que ce qui est dans un rayon horizontal (la hauteur est illimitée).
         List<Line> lines = new ArrayList<>();
@@ -72,6 +77,8 @@ public class Scanner {
         for (Entity e : level.entitiesForRendering()) {
             double dx = e.getX() - px, dz = e.getZ() - pz;
             if (dx * dx + dz * dz > reach * reach) continue;
+            String bid = BlockIds.of(e);
+            if (bid != null || dump) ents.add(new Ent(e.getX(), e.getY(), e.getZ(), bid, dump ? BlockIds.typeOf(e) : ""));
             String text = Texts.of(e);
             if (text == null || text.isBlank()) continue;
             if (text.indexOf('\n') >= 0) {
@@ -101,10 +108,23 @@ public class Scanner {
             else if (looksLikeBlock(g)) unparsed.add(g);
         }
 
+        // Bloc (entité) juste sous chaque hologramme
+        int withId = 0;
+        for (int i = 0; i < blocks.size(); i++) {
+            Parsed bp = blocks.get(i);
+            Ent be = nearestBlock(bp, ents);
+            if (be != null) {
+                bp = bp.withBlock(be.blockId);
+                blocks.set(i, bp);
+                withId++;
+            }
+            if (dump) logEntitiesUnder(bp, ents);
+        }
+        Recap.ids(withId, blocks.size());
+
         // Rien de reconnu : on garde un échantillon brut des textes pour le récap Discord
         if (blocks.isEmpty() && !lines.isEmpty()) Recap.sample(describe(groups, lines));
 
-        boolean dump = Config.DEBUG_DUMP.getAsBoolean() && tick % 100 == 0;
         if (dump) {
             BlockScan.LOGGER.info("[BlockScan] {} lignes de texte, {} blocs reconnus (cap {} deg) :", lines.size(), blocks.size(),
                     fmt(player.getYRot()));
@@ -120,7 +140,7 @@ public class Scanner {
             boolean inCorridor = forward >= minD && forward <= maxD && Math.abs(lateral) <= halfW;
             if (inCorridor) inCorr++;
             if (dump) {
-                BlockScan.LOGGER.info("  bloc {} | {} | {} | {} | devant={} cote={} -> {}", p.fullName(), p.rarity, p.income, p.price,
+                BlockScan.LOGGER.info("  bloc {} | {} | {} | {} | id={} | devant={} cote={} -> {}", p.fullName(), p.rarity, p.income, p.price, p.blockId,
                         fmt(forward), fmt(lateral), (inCorridor ? "DANS le couloir" : "hors couloir") + (ignored(p) ? " [blacklist]" : ""));
             }
 
@@ -135,7 +155,7 @@ public class Scanner {
             }
             SEEN.add(key);
             Recap.record(p);
-            Discord.enqueueBlock(p);
+            Discord.enqueueBlock(p, matches(Config.WHITELIST.get(), p));
         }
         SEEN.retainAll(current);       // oublie les blocs qui ont disparu
         SEEN_BLACK.retainAll(current);
@@ -261,7 +281,7 @@ public class Scanner {
             }
         }
         Line ref = g.get(0);
-        return new Parsed(ref.id, variant, base, rarity, income, price, ref.x, ref.y, ref.z);
+        return new Parsed(ref.id, variant, base, rarity, income, price, ref.x, ref.y, ref.z, null);
     }
 
     private static final Set<String> GENERIC_SUFFIX = Set.of("block", "ore", "bricks", "brick", "plank", "planks", "log", "stone");
@@ -296,7 +316,8 @@ public class Scanner {
             String e = raw.trim();
             if (e.isEmpty()) continue;
             int i = e.indexOf(':');
-            if (i > 0) {
+            boolean plainId = e.regionMatches(true, 0, "minecraft:", 0, 10); // "minecraft:black_wool" = entrée simple
+            if (i > 0 && !plainId) {
                 String key = e.substring(0, i).trim();
                 String val = e.substring(i + 1).trim();
                 if (key.equals("$") || key.equalsIgnoreCase("price")) {
@@ -306,16 +327,57 @@ public class Scanner {
                     if (min >= 0 && have >= min) return true;
                     continue;
                 }
+                if (key.equalsIgnoreCase("block") || key.equalsIgnoreCase("id")) {
+                    if (sameName(p.blockId, val)) return true; // "block:black_wool"
+                    continue;
+                }
                 if (key.equalsIgnoreCase("rarity")) {
                     if (p.rarity.equalsIgnoreCase(val)) return true;
-                } else if (key.equalsIgnoreCase(p.variant) && (val.equals("*") || p.base.equalsIgnoreCase(val))) {
+                } else if (key.equalsIgnoreCase(p.variant)
+                        && (val.equals("*") || sameName(p.base, val) || sameName(p.blockId, val))) {
                     return true;
                 }
-            } else if (p.base.equalsIgnoreCase(e)) {
-                return true;
+            } else if (sameName(p.base, e) || sameName(p.blockId, e)) {
+                return true; // nom affiché ("Black Wool") ou id du bloc ("black_wool")
             }
         }
         return false;
+    }
+
+    /** Compare deux noms sans tenir compte de la casse, de "minecraft:", des espaces, "_" et "-". */
+    private static boolean sameName(String a, String b) {
+        return a != null && b != null && norm(a).equals(norm(b));
+    }
+
+    private static String norm(String s) {
+        return s.toLowerCase(Locale.ROOT).replace("minecraft:", "").replaceAll("[_\\s-]+", "");
+    }
+
+    /** Le bloc (entité) le plus proche juste sous le texte : à moins d'un bloc à l'horizontale, en dessous. */
+    private static Ent nearestBlock(Parsed p, List<Ent> ents) {
+        Ent best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Ent e : ents) {
+            if (e.blockId == null) continue;
+            double dx = e.x - p.x, dz = e.z - p.z;
+            if (dx * dx + dz * dz > 1.0) continue;
+            double dy = p.y - e.y;
+            if (dy < -0.5 || dy > 8) continue;
+            double d = dx * dx + dz * dz + dy * dy;
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        return best;
+    }
+
+    /** Debug : toutes les entités autour de l'hologramme, avec leur type, pour voir ce que le serveur utilise. */
+    private static void logEntitiesUnder(Parsed p, List<Ent> ents) {
+        for (Ent e : ents) {
+            double dx = e.x - p.x, dz = e.z - p.z;
+            if (dx * dx + dz * dz > 2.25) continue;
+            double dy = e.y - p.y;
+            if (dy > 1 || dy < -9) continue;
+            BlockScan.LOGGER.info("    sous {} : entite {} dx={} dy={} dz={} bloc={}", p.fullName(), e.type, fmt(dx), fmt(dy), fmt(dz), e.blockId);
+        }
     }
 
     private static final Pattern MONEY_VALUE = Pattern.compile("^(\\d+(?:\\.\\d+)?)([KMBTQ]?)$");

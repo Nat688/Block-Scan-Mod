@@ -25,7 +25,7 @@
   "blockscan.configuration.blacklist": "Filtre : blacklist",
   "blockscan.configuration.blacklist.tooltip": "Blocs à ignorer. Formats : Obsidian, Base:Obsidian, Golden:Obsidian, Golden:*, rarity:Common.",
   "blockscan.configuration.whitelist": "Filtre : whitelist (prioritaire)",
-  "blockscan.configuration.whitelist.tooltip": "Exceptions à la blacklist : ces blocs sont envoyés quand même. Même format. Seuils : $:500K = revenu d'au moins 500K/s, price:1M = prix d'au moins 1M.",
+  "blockscan.configuration.whitelist.tooltip": "Exceptions à la blacklist : envoyés quand même. Accepte un nom (Black Wool), un id (black_wool), $:500K (revenu min /s) ou price:1M (prix min).",
   "blockscan.configuration.ignoreTexts": "Filtre : textes à ignorer",
   "blockscan.configuration.ignoreTexts.tooltip": "Tout groupe de texte contenant l'un de ces mots (leaderboard...) n'est jamais lu comme un bloc.",
   "blockscan.configuration.variants": "Filtre : variantes reconnues",
@@ -35,5 +35,12 @@
   "blockscan.configuration.playerAlertMode": "Joueurs : mode (up / down / both)",
   "blockscan.configuration.playerAlertMode.tooltip": "up = seuil atteint, down = repasse dessous, both = les deux.",
   "blockscan.configuration.debugDump": "Debug : écrire dans les logs",
-  "blockscan.configuration.debugDump.tooltip": "Écrit les textes lus et la position des blocs dans logs/latest.log."
+  "blockscan.configuration.debugDump.tooltip": "Écrit les textes lus et la position des blocs dans logs/latest.log.",
+  "blockscan.configuration.pingEveryoneOnWhitelist": "Discord : @everyone sur la whitelist",
+  "blockscan.configuration.pingEveryoneOnWhitelist.tooltip": "Les blocs de la whitelist pinguent @everyone, même si le ping général est coupé.",
+  "blockscan.configuration.resetStats": "Statistiques des blocs",
+  "blockscan.configuration.resetStats.tooltip": "Remet à zéro l'historique des blocs vus : luck, probabilités par rareté et compteurs. Ne touche pas à tes réglages.",
+  "blockscan.configuration.resetStats.button": "Réinitialiser",
+  "blockscan.configuration.resetStats.confirm.title": "Réinitialiser les stats ?",
+  "blockscan.configuration.resetStats.confirm.message": "Tout l'historique des blocs vus sera effacé (luck, probabilités, compteurs). Tes réglages ne changent pas. Cette action est définitive."
 }

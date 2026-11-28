@@ -20,7 +20,9 @@ Si le build échoue (rouge), ouvre le détail de l'étape "Build with Gradle" : 
 
 ## Menu en jeu
 Appuie sur **B** (touche modifiable dans Options > Contrôles > BlockScan) pour ouvrir le menu de réglages.
-Il est aussi accessible via Mods > BlockScan > Config. Les changements sont enregistrés et appliqués tout de suite.
+Il est aussi accessible via Mods > BlockScan > Config.
+En bas de la liste, le bouton **Réinitialiser** (avec confirmation) remet à zéro les stats de blocs
+(luck, probabilités par rareté, compteurs) sans toucher à tes réglages. Les changements sont enregistrés et appliqués tout de suite.
 
 ## Réglages
 Au premier lancement, `config/blockscan-client.toml` est créé :
@@ -28,6 +30,9 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
 - `minDistance`, `maxDistance`, `corridorWidth` : le couloir de scan.
 - `whitelist` : exceptions à la blacklist (même format) : ces blocs sont envoyés même s'ils sont blacklistés.
   Seuils d'argent (K, M, B, T, Q) : `"$:500K"` = revenu d'au moins 500K/s, `"price:1M"` = prix d'au moins 1M.
+- Le mod lit aussi le bloc (entité) sous chaque hologramme : la whitelist/blacklist accepte donc un id comme
+  `black_wool` ou `block:black_wool`. Si "ID du bloc détecté" reste à 0 dans le récap, regarde `logs/latest.log`
+  (lignes "sous ... : entite ...") pour voir ce que le serveur utilise.
 - `ignoreTexts` : mots qui font ignorer tout un texte (leaderboard : "Top", "Leaderboard"...).
 - `variants` : variantes reconnues (Golden, Diamond, Rainbow). Un bloc sans variante est "Base".
 - `blacklist` : blocs à ignorer, à modifier à la main. Tout le reste est envoyé.
@@ -39,6 +44,8 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
   blacklist vus mais non envoyés) et une piste quand 0 bloc est compté.
 - `playerAlertThreshold` / `playerAlertMode` : message Discord quand le nombre de joueurs (liste du tab) atteint
   (`up`), repasse sous (`down`) ou les deux (`both`) ce nombre. 0 = désactivé.
+- `pingEveryoneOnWhitelist` : les blocs de la whitelist pinguent @everyone même si `pingEveryoneOnBlocks` est coupé
+  (pour ne pinguer que la whitelist : `pingEveryoneOnBlocks = false`).
 - `pingEveryoneOnBlocks` / `pingEveryoneOnPlayers` : ajoute @everyone aux messages de blocs / de joueurs.
   (Le webhook ne peut pinguer @everyone que si le rôle @everyone a la permission "Mentionner @everyone" dans le salon.)
 - `debugDump` : écrit dans `logs/latest.log` les textes lus et, pour chaque bloc, sa distance devant toi / sur le côté
