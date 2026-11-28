@@ -40,7 +40,7 @@ displayName="${mod_name}" #mandatory
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Lit les hologrammes de blocs (nom, rareté, revenu) et envoie des récaps Discord.
+BlockScan is a client-side tool for the Steal A Block server. It reads the holograms floating above the moving blocks in a corridor in front of you (name, variant, rarity, income, price), finds the block entity and the block it stands on, filters everything with blacklist / whitelist / support-block rules, and posts each new block to a Discord webhook as an embed with an icon and the reason it was sent. It also follows the player-count goal, sends recaps (periodic, on start, on close), tracks rarity probabilities and luck, and has an in-game settings menu with configurable keys.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

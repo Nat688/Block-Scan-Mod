@@ -51,10 +51,15 @@ public class Scanner {
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         // Les touches ne sont pas transmises au jeu quand un écran est ouvert : pas besoin de le vérifier.
+        while (Keys.OPEN_BLOCKS.get().consumeClick()) {
+            mc.gui.setScreen(BlockScan.blocksMenu(null));
+        }
         while (Keys.OPEN_MENU.get().consumeClick()) {
             mc.gui.setScreen(BlockScan.menu(null));
         }
         while (Keys.TOGGLE_PLAYERS.get().consumeClick()) Players.toggle(mc);
+        while (Keys.SYNC_GOAL.get().consumeClick()) Players.syncGoalNow(mc);
+        while (Keys.TOGGLE_AUTO.get().consumeClick()) Players.toggleAuto(mc);
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;
         if (level == null || player == null) {
@@ -107,7 +112,7 @@ public class Scanner {
         groups.removeIf(Scanner::ignoredText); // leaderboards, panneaux...
 
         // Nombre de joueurs lu sur un hologramme situé derrière toi
-        if ("hologram".equals(Config.PLAYER_SOURCE.get())) readPlayersHologram(groups, px, pz, fx, fz, rx, rz);
+        readPlayersHologram(groups, px, pz, fx, fz, rx, rz);
 
         List<Parsed> blocks = new ArrayList<>();
         List<List<Line>> unparsed = new ArrayList<>();
@@ -322,7 +327,7 @@ public class Scanner {
 
     private static String supportMatch(Parsed p) {
         if (p.support == null || p.support.isEmpty()) return null;
-        for (String raw : Config.SUPPORT_WHITELIST.get()) {
+        for (String raw : Config.SUPPORT_BLOCKS.get()) {
             String e = raw.trim();
             if (e.isEmpty() || Toggles.isDisabled("support", e)) continue;
             for (String id : p.support) if (sameName(id, e)) return e;
@@ -330,16 +335,21 @@ public class Scanner {
         return null;
     }
 
-    /** Les 3 premiers blocs non vides sous cette position, du haut vers le bas (ex : red_carpet, black_wool). */
+    /**
+     * Les blocs du monde dans la colonne du bloc, de supportAbove au-dessus à supportBelow en dessous
+     * (sans doublons, du haut vers le bas) : ex. red_carpet, black_wool.
+     */
     private static List<String> blocksUnder(ClientLevel level, double x, double y, double z) {
         List<String> out = new ArrayList<>();
         try {
-            int bx = Mth.floor(x), bz = Mth.floor(z), top = Mth.floor(y);
-            for (int by = top; by >= top - 10 && out.size() < 3; by--) {
+            int bx = Mth.floor(x), bz = Mth.floor(z), y0 = Mth.floor(y);
+            int up = Config.SUPPORT_ABOVE.getAsInt(), down = Config.SUPPORT_BELOW.getAsInt();
+            for (int by = y0 + up; by >= y0 - down && out.size() < 8; by--) {
                 BlockState st = level.getBlockState(new BlockPos(bx, by, bz));
                 if (st.isAir()) continue;
                 String id = String.valueOf(BuiltInRegistries.BLOCK.getKey(st.getBlock()));
-                out.add(id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id);
+                if (id.startsWith("minecraft:")) id = id.substring("minecraft:".length());
+                if (!out.contains(id)) out.add(id);
             }
         } catch (Throwable ignored) {
             // chunk non chargé ou API différente : pas de support détecté
@@ -479,26 +489,16 @@ public class Scanner {
         return false;
     }
 
-    private static Pattern holoPattern = null;
-    private static String holoPatternSrc = null;
-
-    private static Pattern holoPattern() {
-        String src = Config.PLAYER_HOLO_PATTERN.get();
-        if (holoPattern == null || !src.equals(holoPatternSrc)) {
-            try { holoPattern = Pattern.compile(src); } catch (Exception e) { holoPattern = Pattern.compile("(\\d+)\\s*/\\s*\\d+"); }
-            holoPatternSrc = src;
-        }
-        return holoPattern;
-    }
-
-    /** Cherche, entre minBehind et maxBehind blocs derrière toi, un texte dont le motif donne le nombre de joueurs. */
+    /**
+     * Lit les textes situés entre minBehind et maxBehind blocs derrière toi (l'hologramme "Playercount Goal") :
+     * ils servent à l'objectif automatique et à la touche F9.
+     */
     private static void readPlayersHologram(List<List<Line>> groups, double px, double pz,
                                             double fx, double fz, double rx, double rz) {
         double minB = Config.PLAYER_HOLO_MIN.getAsInt();
         double maxB = Config.PLAYER_HOLO_MAX.getAsInt();
         double halfW = Config.PLAYER_HOLO_WIDTH.getAsInt() / 2.0;
-        Pattern pt = holoPattern();
-        String sample = null;
+        List<String> texts = new ArrayList<>();
         for (List<Line> g : groups) {
             Line ref = g.get(0);
             double dx = ref.x - px, dz = ref.z - pz;
@@ -510,23 +510,19 @@ public class Scanner {
                 if (sb.length() > 0) sb.append(" / ");
                 sb.append(l.text);
             }
-            String joined = sb.toString();
-            String shown = esc(joined);
-            if (shown.length() > 150) shown = shown.substring(0, 150);
-            if (sample == null) sample = shown;
-            Matcher m = pt.matcher(joined);
-            if (m.find()) {
-                try {
-                    int n = Integer.parseInt(m.group(1));
-                    Recap.setHoloSample(shown);
-                    Players.fromHologram(n);
-                    return;
-                } catch (Exception ignored) {
-                    // motif sans groupe valide : on continue
-                }
-            }
+            texts.add(sb.toString());
         }
-        Recap.setHoloSample(sample); // rien de lisible : on garde un exemple pour le diagnostic
+        Players.setZoneTexts(texts);
+
+        // Pour le diagnostic du récap : ce que le mod lit derrière toi
+        String sample = null;
+        if (!texts.isEmpty()) {
+            sample = esc(String.join(" || ", texts));
+            if (sample.length() > 260) sample = sample.substring(0, 260);
+        }
+        Recap.setHoloSample(sample);
+
+        Players.autoGoal(); // seuil automatique (si activé)
     }
 
     /** Un groupe d'au moins 2 lignes avec un "$" : ça ressemble à un bloc (ça exclut les prix isolés des socles). */

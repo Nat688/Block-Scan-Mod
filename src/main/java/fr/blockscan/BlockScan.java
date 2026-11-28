@@ -7,8 +7,10 @@ import com.mojang.logging.LogUtils;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.config.ModConfigs;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
@@ -32,8 +34,19 @@ public class BlockScan {
 
     static ModContainer container() { return container; }
 
-    /** Menu de réglages BlockScan (avec le bouton de remise à zéro des stats). */
+    /** Menu principal BlockScan : sous-menus Blocs / Discord / Notifs, remise à zéro des stats, debug. */
     static ConfigurationScreen menu(Screen parent) {
-        return new ConfigurationScreen(container, parent, StatsSectionScreen::new);
+        return new ConfigurationScreen(container, parent, MainMenuScreen::new);
+    }
+
+    /** Raccourci (touche F8) : ouvre directement le sous-menu Blocs. */
+    static Screen blocksMenu(Screen parent) {
+        for (ModConfig cfg : ModConfigs.getModConfigs(MODID)) {
+            if (cfg.getType() == ModConfig.Type.CLIENT) {
+                return new GroupScreen(parent, ModConfig.Type.CLIENT, cfg,
+                        Component.translatable("blockscan.menu.blocks.title"), Groups.BLOCKS);
+            }
+        }
+        return menu(parent);
     }
 }

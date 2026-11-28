@@ -52,6 +52,7 @@ public final class Recap {
     private static final java.util.Set<String> winUnrec = new java.util.LinkedHashSet<>();
     private static int lastPlayers = -1;
     private static String lastHoloSample = null;
+    private static String autoNote = null;
 
     static void init() {
         file = FMLPaths.CONFIGDIR.get().resolve("blockscan-stats.json");
@@ -142,6 +143,11 @@ public final class Recap {
             winMaxWithId = Math.max(winMaxWithId, withId);
             winMaxIdTotal = Math.max(winMaxIdTotal, total);
         }
+    }
+
+    /** Dernier réglage automatique du seuil joueurs (diagnostic). */
+    static void setAutoNote(String s) {
+        synchronized (LOCK) { autoNote = s; }
     }
 
     static void setHoloSample(String s) {
@@ -300,11 +306,12 @@ public final class Recap {
             d.append("\nNon reconnus dans le couloir (max sur un scan) : ").append(winMaxUnrec);
             if (!winUnrec.isEmpty()) d.append("\n```").append(String.join("\n", winUnrec)).append("```");
         }
-        boolean holoSource = "hologram".equals(Config.PLAYER_SOURCE.get());
         if (lastPlayers >= 0) {
-            d.append("\nJoueurs en ligne (").append(holoSource ? "hologramme" : "liste du tab, toi compris").append(") : ").append(lastPlayers);
+            d.append("\nJoueurs en ligne (").append("liste du tab, toi compris").append(") : ").append(lastPlayers);
         }
-        if (holoSource) {
+        d.append("\nSeuil joueurs : ").append(Config.PLAYER_THRESHOLD.getAsInt())
+                .append(Config.PLAYER_AUTO.getAsBoolean() ? " (automatique" + (autoNote != null ? ", dernier : " + autoNote : "") + ")" : " (manuel)");
+        if (Config.PLAYER_AUTO.getAsBoolean()) {
             d.append("\nHologramme joueurs (derrière toi) : ").append(lastHoloSample == null ? "aucun texte trouvé dans la zone" : lastHoloSample);
         }
         if (winSample != null && winMaxBlocks == 0) d.append("\nTextes lus (exemples) :\n```").append(winSample).append("```");

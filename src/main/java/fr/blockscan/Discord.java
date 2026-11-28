@@ -50,24 +50,46 @@ final class Discord {
         if (ex != null) ex.execute(() -> sendNow(payload));
     }
 
-    /** Message texte avec (ou sans) @everyone. */
-    static JsonObject ping(String content, boolean everyone) {
+    /** Message texte avec (ou sans) la mention configurée (pingTarget). */
+    static JsonObject ping(String content, boolean mention) {
         JsonObject o = new JsonObject();
         o.addProperty("username", "BlockScan");
-        o.addProperty("content", everyone ? "@everyone " + content : content);
-        if (everyone) allowEveryone(o);
+        if (mention) applyMention(o, content);
+        else o.addProperty("content", content);
         return o;
     }
 
-    private static void allowEveryone(JsonObject o) {
-        JsonObject am = new JsonObject();
-        JsonArray parse = new JsonArray();
-        parse.add("everyone");
-        am.add("parse", parse);
-        o.add("allowed_mentions", am);
+    /**
+     * Ajoute au message la mention choisie dans pingTarget : "@everyone", "@here", un identifiant d'utilisateur,
+     * "&id" pour un rôle. Un simple pseudo est écrit tel quel mais ne ping personne (Discord veut un identifiant).
+     */
+    private static void applyMention(JsonObject o, String content) {
+        String raw = Config.PING_TARGET.get().trim();
+        String digits = raw.replaceAll("[^0-9]", "");
+        boolean role = raw.startsWith("&") || raw.startsWith("<@&") || raw.startsWith("@&");
+        JsonObject allowed = new JsonObject();
+        JsonArray list = new JsonArray();
+        String text;
+        if (raw.isEmpty() || raw.equalsIgnoreCase("@everyone")) {
+            text = "@everyone";
+            list.add("everyone");
+            allowed.add("parse", list);
+        } else if (raw.equalsIgnoreCase("@here")) {
+            text = "@here";
+            list.add("everyone");
+            allowed.add("parse", list);
+        } else if (digits.length() >= 15) {
+            text = role ? "<@&" + digits + ">" : "<@" + digits + ">";
+            list.add(digits);
+            allowed.add(role ? "roles" : "users", list);
+        } else {
+            text = raw.startsWith("@") ? raw : "@" + raw;
+            allowed.add("parse", list); // aucune mention autorisée : texte simple
+        }
+        o.addProperty("content", content == null || content.isBlank() ? text : text + " " + content);
+        o.add("allowed_mentions", allowed);
     }
 
-    /** whitelisted = le bloc correspond à la whitelist : il peut pinguer même si le ping général est coupé. */
     static void enqueueBlock(Scanner.Parsed p, boolean whitelisted, String reason) {
         boolean ping = Config.PING_BLOCKS.getAsBoolean() || (whitelisted && Config.PING_WHITELIST.getAsBoolean());
         PENDING.add(new Pending(blockEmbed(p, reason), ping));
@@ -99,10 +121,7 @@ final class Discord {
         }
         JsonObject o = new JsonObject();
         o.addProperty("username", "BlockScan");
-        if (anyPing) {
-            o.addProperty("content", "@everyone");
-            allowEveryone(o);
-        }
+        if (anyPing) applyMention(o, null);
         o.add("embeds", embeds);
         sendNow(o);
     }

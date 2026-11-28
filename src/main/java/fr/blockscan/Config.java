@@ -5,70 +5,15 @@ import java.util.regex.Pattern;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+/**
+ * Réglages. Les options sont définies dans l'ordre où elles apparaissent dans le menu :
+ * sous-menu Blocs, puis Discord, puis Notifs (voir Groups). La structure du fichier reste "à plat"
+ * pour ne pas perdre les valeurs déjà enregistrées.
+ */
 public class Config {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
-    // ---- Discord ----
-    public static final ModConfigSpec.ConfigValue<String> WEBHOOK = B
-            .comment("URL du webhook Discord. Garde-la secrète.")
-            .define("discordWebhook", "");
-
-    public static final ModConfigSpec.ConfigValue<String> IMAGE_TEMPLATE = B
-            .comment("URL de l'image du bloc dans le message Discord.",
-                    "{name_title} = nom avec majuscules et underscores (Crying_Obsidian), {id} = en minuscules (crying_obsidian).",
-                    "Laisse vide pour ne pas mettre d'image.")
-            .define("imageUrlTemplate", "https://minecraft.wiki/w/Special:FilePath/Invicon_{name_title}.png");
-
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> IMAGE_OVERRIDES = B
-            .comment("Corrige le nom utilisé pour l'image quand le wiki l'appelle autrement.",
-                    "Format \"Nom du bloc=Nom sur le wiki\", ex : \"Diamond Block=Block of Diamond\".",
-                    "Les blocs de minerai (Diamond/Gold/Emerald/Iron/Netherite/Amethyst... Block) sont déjà corrigés automatiquement.")
-            .defineListAllowEmpty("imageNameOverrides", List.of(), () -> "", o -> o instanceof String);
-
-    public static final ModConfigSpec.BooleanValue PING_BLOCKS = B
-            .comment("Ajoute @everyone aux messages de nouveaux blocs.")
-            .define("pingEveryoneOnBlocks", true);
-
-    public static final ModConfigSpec.BooleanValue PING_WHITELIST = B
-            .comment("Les blocs qui correspondent à la whitelist pinguent @everyone, même si pingEveryoneOnBlocks est coupé.")
-            .define("pingEveryoneOnWhitelist", true);
-
-    public static final ModConfigSpec.BooleanValue PING_PLAYERS = B
-            .comment("Ajoute @everyone aux messages de nombre de joueurs.")
-            .define("pingEveryoneOnPlayers", true);
-
-    // ---- Récaps ----
-    public static final ModConfigSpec.IntValue RECAP_MINUTES = B
-            .comment("Intervalle du récap Discord, en minutes (60 = un par heure, 1 = un par minute pour tester).",
-                    "0 = désactivé (plus de récap périodique).")
-            .defineInRange("recapEveryMinutes", 60, 0, 1440);
-
-    public static final ModConfigSpec.BooleanValue RECAP_ON_CLOSE = B
-            .comment("ON = à la fermeture du jeu, envoie les gros récaps : fin de session, luck du jour et probabilités par rareté.")
-            .define("recapOnClose", true);
-
-    public static final ModConfigSpec.BooleanValue RECAP_ON_OPEN = B
-            .comment("ON = au lancement du jeu, envoie les probabilités par rareté et la luck de la veille si elle n'a pas été envoyée.")
-            .define("recapOnOpen", true);
-
-    public static final ModConfigSpec.BooleanValue RECAP_DIAG = B
-            .comment("Ajoute au récap des infos de diagnostic : textes lus, blocs hors couloir, blocs de la blacklist (non envoyés)...")
-            .define("recapDiagnostics", true);
-
-    // ---- Zone de scan ----
-    public static final ModConfigSpec.IntValue MIN_DISTANCE = B
-            .comment("Les blocs plus près que ça de toi (en horizontal) sont ignorés. La hauteur ne compte pas.")
-            .defineInRange("minDistance", 20, 0, 200);
-
-    public static final ModConfigSpec.IntValue MAX_DISTANCE = B
-            .comment("Les blocs plus loin que ça devant toi sont ignorés. La hauteur ne compte pas.")
-            .defineInRange("maxDistance", 60, 1, 200);
-
-    public static final ModConfigSpec.IntValue CORRIDOR_WIDTH = B
-            .comment("Largeur du couloir scanné devant toi (5 = 5 blocs de large, jamais sur les côtés).")
-            .defineInRange("corridorWidth", 5, 1, 64);
-
-    // ---- Filtres ----
+    // =============================================================== BLOCS (filtres + supports)
     public static final ModConfigSpec.ConfigValue<List<? extends String>> BLACKLIST = B
             .comment("Blocs à ignorer (rien n'est compté ni envoyé). Tout le reste est envoyé sur Discord.",
                     "Une entrée par ligne, au choix :",
@@ -87,38 +32,94 @@ public class Config {
                     "Seuils d'argent (K, M, B, T, Q) : \"$:500K\" = revenu d'au moins 500K/s, \"price:1M\" = prix d'au moins 1M.")
             .defineListAllowEmpty("whitelist", List.of(), () -> "", o -> o instanceof String);
 
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> SUPPORT_WHITELIST = B
-            .comment("Blocs SUPPORT : les blocs du monde sous le bloc détecté (là où il se trouve). Ids de blocs, ex : black_wool.",
-                    "Un bloc posé sur l'un d'eux ping (selon pingEveryoneOnWhitelist). Il ne contourne la blacklist que si",
-                    "supportOverridesBlacklist est activé. Le mod regarde les 3 premiers blocs sous lui. Vide par défaut.")
-            .defineListAllowEmpty("supportWhitelist", List.of(), () -> "", o -> o instanceof String);
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> SUPPORT_BLOCKS = B
+            .comment("Blocs support : les blocs du monde sur lesquels les blocs détectés se trouvent (ce n'est pas une whitelist).",
+                    "Ids de blocs, ex : black_wool. Un bloc posé sur l'un d'eux ping (selon pingEveryoneOnWhitelist).",
+                    "Il ne contourne la blacklist que si supportOverridesBlacklist est activé. Vide par défaut.")
+            .defineListAllowEmpty("supportBlocks", List.of(), () -> "", o -> o instanceof String);
 
     public static final ModConfigSpec.BooleanValue SUPPORT_OVERRIDES = B
-            .comment("true = un bloc posé sur un support listé est envoyé même s'il est blacklisté.",
+            .comment("true = un bloc posé sur un bloc support est envoyé même s'il est blacklisté.",
                     "ATTENTION : si tous les blocs glissent sur ce matériau, la blacklist ne filtre plus rien. false par défaut.")
             .define("supportOverridesBlacklist", false);
+
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> VARIANTS = B
+            .comment("Variantes reconnues devant le nom du bloc. Sans variante = \"Base\".")
+            .defineListAllowEmpty("variants", List.of("Golden", "Diamond", "Rainbow"), () -> "", o -> o instanceof String);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> IGNORE_TEXTS = B
             .comment("Textes à ignorer complètement (leaderboards, panneaux...) : tout groupe de texte qui contient",
                     "l'un de ces mots (mot entier, sans tenir compte de la casse) n'est jamais lu comme un bloc.")
             .defineListAllowEmpty("ignoreTexts", List.of("Top", "Leaderboard"), () -> "", o -> o instanceof String);
 
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> VARIANTS = B
-            .comment("Variantes reconnues devant le nom du bloc. Sans variante = \"Base\".")
-            .defineListAllowEmpty("variants", List.of("Golden", "Diamond", "Rainbow"), () -> "", o -> o instanceof String);
+    public static final ModConfigSpec.IntValue MIN_DISTANCE = B
+            .comment("Les blocs plus près que ça de toi (en horizontal) sont ignorés. La hauteur ne compte pas.")
+            .defineInRange("minDistance", 20, 0, 200);
 
-    // ---- Joueurs ----
+    public static final ModConfigSpec.IntValue MAX_DISTANCE = B
+            .comment("Les blocs plus loin que ça devant toi sont ignorés. La hauteur ne compte pas.")
+            .defineInRange("maxDistance", 60, 1, 200);
+
+    public static final ModConfigSpec.IntValue CORRIDOR_WIDTH = B
+            .comment("Largeur du couloir scanné devant toi (5 = 5 blocs de large, jamais sur les côtés).")
+            .defineInRange("corridorWidth", 5, 1, 64);
+
+    public static final ModConfigSpec.IntValue SUPPORT_ABOVE = B
+            .comment("Support : nombre de blocs regardés AU-DESSUS de la position du bloc détecté (utile si l'entité est posée plus bas que le sol).")
+            .defineInRange("supportAbove", 2, 0, 8);
+
+    public static final ModConfigSpec.IntValue SUPPORT_BELOW = B
+            .comment("Support : nombre de blocs regardés EN DESSOUS de la position du bloc détecté.")
+            .defineInRange("supportBelow", 6, 1, 16);
+
+    // =============================================================== DISCORD
+    public static final ModConfigSpec.ConfigValue<String> WEBHOOK = B
+            .comment("URL du webhook Discord. Garde-la secrète.")
+            .define("discordWebhook", "");
+
+    public static final ModConfigSpec.ConfigValue<String> PING_TARGET = B
+            .comment("Qui pinguer : \"@everyone\" (défaut), \"@here\", ou un identifiant Discord numérique (ex : 123456789012345678).",
+                    "\"&123...\" pour un rôle. Un simple pseudo ne peut pas être ping par un webhook : il faut son ID numérique",
+                    "(Discord > Paramètres > Avancés > Mode développeur, puis clic droit sur le nom > Copier l'identifiant).")
+            .define("pingTarget", "@everyone");
+
+    public static final ModConfigSpec.BooleanValue PING_BLOCKS = B
+            .comment("Ping la cible (pingTarget) sur les messages de nouveaux blocs.")
+            .define("pingEveryoneOnBlocks", true);
+
+    public static final ModConfigSpec.BooleanValue PING_WHITELIST = B
+            .comment("Ping la cible sur les blocs qui correspondent à la whitelist ou aux blocs support, même si le ping sur les blocs est coupé.")
+            .define("pingEveryoneOnWhitelist", true);
+
+    public static final ModConfigSpec.BooleanValue PING_PLAYERS = B
+            .comment("Ping la cible sur les messages d'objectif de joueurs.")
+            .define("pingEveryoneOnPlayers", true);
+
+    public static final ModConfigSpec.ConfigValue<String> IMAGE_TEMPLATE = B
+            .comment("URL de l'image du bloc dans le message Discord.",
+                    "{name_title} = nom avec majuscules et underscores (Crying_Obsidian), {id} = en minuscules (crying_obsidian).",
+                    "Laisse vide pour ne pas mettre d'image.")
+            .define("imageUrlTemplate", "https://minecraft.wiki/w/Special:FilePath/Invicon_{name_title}.png");
+
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> IMAGE_OVERRIDES = B
+            .comment("Corrige le nom utilisé pour l'image quand le wiki l'appelle autrement.",
+                    "Format \"Nom du bloc=Nom sur le wiki\", ex : \"Diamond Block=Block of Diamond\".",
+                    "Les blocs de minerai (Diamond/Gold/Emerald/Iron/Netherite/Amethyst... Block) sont déjà corrigés automatiquement.")
+            .defineListAllowEmpty("imageNameOverrides", List.of(), () -> "", o -> o instanceof String);
+
+    // =============================================================== NOTIFS (joueurs + récaps)
     public static final ModConfigSpec.IntValue PLAYER_THRESHOLD = B
-            .comment("Nombre de joueurs en ligne (liste du tab, toi compris) qui déclenche un message Discord. 0 = désactivé.")
+            .comment("Objectif de joueurs en ligne (liste du tab, toi compris) qui déclenche un message Discord. 0 = désactivé.")
             .defineInRange("playerAlertThreshold", 0, 0, 1000);
 
-    public static final ModConfigSpec.ConfigValue<String> PLAYER_MODE = B
-            .comment("up = prévenir quand le seuil est atteint, down = quand on repasse dessous, both = les deux.")
-            .define("playerAlertMode", "up", o -> o instanceof String v && (v.equals("up") || v.equals("down") || v.equals("both")));
+    public static final ModConfigSpec.BooleanValue PLAYER_AUTO = B
+            .comment("ON = l'objectif suit automatiquement l'hologramme \"Playercount Goal\" derrière toi (Goal: 11 Players),",
+                    "et passe à 0 quand l'objectif est atteint (REACHED, plus de timer). OFF = tu le règles toi-même.")
+            .define("playerThresholdAuto", false);
 
-    public static final ModConfigSpec.ConfigValue<String> PLAYER_SOURCE = B
-            .comment("D'où vient le nombre de joueurs : \"hologram\" = hologramme derrière toi, \"tab\" = liste du tab.")
-            .define("playerSource", "hologram", o -> o instanceof String v && (v.equals("hologram") || v.equals("tab")));
+    public static final ModConfigSpec.ConfigValue<String> PLAYER_MODE = B
+            .comment("up = prévenir quand l'objectif est atteint, down = quand on repasse dessous, both = les deux.")
+            .define("playerAlertMode", "up", o -> o instanceof String v && (v.equals("up") || v.equals("down") || v.equals("both")));
 
     public static final ModConfigSpec.IntValue PLAYER_HOLO_MIN = B
             .comment("Hologramme des joueurs : distance minimale DERRIÈRE toi, en blocs.")
@@ -132,15 +133,40 @@ public class Config {
             .comment("Hologramme des joueurs : largeur de la zone derrière toi (de gauche à droite), en blocs.")
             .defineInRange("playerHoloWidth", 9, 1, 64);
 
-    public static final ModConfigSpec.ConfigValue<String> PLAYER_HOLO_PATTERN = B
-            .comment("Comment lire le nombre dans le texte de l'hologramme : expression régulière dont le 1er groupe () est le nombre.",
-                    "Par défaut \"(\\d+)\\s*/\\s*\\d+\" lit 11 dans \"11/100\". Pour \"Players: 11\" : \"(\\d+)\".")
-            .define("playerHoloPattern", "(\\d+)\\s*/\\s*\\d+", o -> {
+    public static final ModConfigSpec.ConfigValue<String> PLAYER_GOAL_PATTERN = B
+            .comment("Comment lire le nombre de joueurs demandé dans l'hologramme : le 1er groupe () est le nombre.",
+                    "Défaut : lit 11 dans \"Goal: 11 Players\".")
+            .define("playerGoalPattern", "(?i)goal:?\\s*(\\d+)", o -> {
                 if (!(o instanceof String str)) return false;
                 try { Pattern.compile(str); return true; } catch (Exception e) { return false; }
             });
 
-    // ---- Debug ----
+    public static final ModConfigSpec.ConfigValue<String> PLAYER_REACHED_PATTERN = B
+            .comment("Mots qui indiquent que l'objectif est atteint (l'objectif passe alors à 0).",
+                    "Un \"Time Remaining:\" sans chiffre compte aussi comme atteint.")
+            .define("playerReachedPattern", "(?i)\\b(?:reached|completed?|achieved|done|atteint)\\b", o -> {
+                if (!(o instanceof String str)) return false;
+                try { Pattern.compile(str); return true; } catch (Exception e) { return false; }
+            });
+
+    public static final ModConfigSpec.IntValue RECAP_MINUTES = B
+            .comment("Intervalle du récap Discord, en minutes (60 = un par heure, 1 = un par minute pour tester).",
+                    "0 = désactivé (plus de récap périodique).")
+            .defineInRange("recapEveryMinutes", 60, 0, 1440);
+
+    public static final ModConfigSpec.BooleanValue RECAP_ON_CLOSE = B
+            .comment("ON = à la fermeture du jeu, envoie les gros récaps : fin de session, luck du jour et probabilités par rareté.")
+            .define("recapOnClose", true);
+
+    public static final ModConfigSpec.BooleanValue RECAP_ON_OPEN = B
+            .comment("ON = au lancement du jeu, envoie les probabilités par rareté et la luck de la veille si elle n'a pas été envoyée.")
+            .define("recapOnOpen", true);
+
+    public static final ModConfigSpec.BooleanValue RECAP_DIAG = B
+            .comment("Ajoute au récap des infos de diagnostic : textes lus, blocs hors couloir, blocs de la blacklist (non envoyés)...")
+            .define("recapDiagnostics", true);
+
+    // =============================================================== DEBUG (bouton du menu principal)
     public static final ModConfigSpec.BooleanValue DEBUG_DUMP = B
             .comment("Écrit dans les logs les textes lus et la position des blocs par rapport à toi (toutes les 5 s).",
                     "Utile pour vérifier la lecture et le couloir.")
