@@ -299,6 +299,13 @@ public class Scanner {
             if (i > 0) {
                 String key = e.substring(0, i).trim();
                 String val = e.substring(i + 1).trim();
+                if (key.equals("$") || key.equalsIgnoreCase("price")) {
+                    // "$:500K" = revenu d'au moins 500K/s ; "price:1M" = prix d'au moins 1M
+                    double min = parseMoney(val);
+                    double have = parseMoney(key.equals("$") ? p.income : p.price);
+                    if (min >= 0 && have >= min) return true;
+                    continue;
+                }
                 if (key.equalsIgnoreCase("rarity")) {
                     if (p.rarity.equalsIgnoreCase(val)) return true;
                 } else if (key.equalsIgnoreCase(p.variant) && (val.equals("*") || p.base.equalsIgnoreCase(val))) {
@@ -309,6 +316,27 @@ public class Scanner {
             }
         }
         return false;
+    }
+
+    private static final Pattern MONEY_VALUE = Pattern.compile("^(\\d+(?:\\.\\d+)?)([KMBTQ]?)$");
+
+    /** Transforme "$2.4K/s", "500K", "1.3T"... en nombre. Renvoie -1 si illisible. */
+    static double parseMoney(String s) {
+        if (s == null) return -1;
+        String t = s.trim().toUpperCase(Locale.ROOT).replace("$", "").replace(",", "").replace(" ", "");
+        if (t.endsWith("/S")) t = t.substring(0, t.length() - 2);
+        Matcher m = MONEY_VALUE.matcher(t);
+        if (!m.matches()) return -1;
+        double v = Double.parseDouble(m.group(1));
+        switch (m.group(2)) {
+            case "K" -> v *= 1e3;
+            case "M" -> v *= 1e6;
+            case "B" -> v *= 1e9;
+            case "T" -> v *= 1e12;
+            case "Q" -> v *= 1e15;
+            default -> { }
+        }
+        return v;
     }
 
     /** Groupe de texte à ne jamais lire (leaderboard...) : un des mots de ignoreTexts apparaît (mot entier). */

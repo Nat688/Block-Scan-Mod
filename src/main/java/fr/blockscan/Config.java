@@ -62,7 +62,8 @@ public class Config {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WHITELIST = B
             .comment("Exceptions à la blacklist : un bloc qui correspond ici est envoyé même s'il est dans la blacklist.",
                     "Même format que la blacklist. Exemple : blacklist \"Dirt Block\" + whitelist \"Rainbow:Dirt Block\"",
-                    "ignore tous les Dirt Block sauf le Rainbow. Une whitelist vide ne change rien.")
+                    "ignore tous les Dirt Block sauf le Rainbow. Une whitelist vide ne change rien.",
+                    "Seuils d'argent (K, M, B, T, Q) : \"$:500K\" = revenu d'au moins 500K/s, \"price:1M\" = prix d'au moins 1M.")
             .defineListAllowEmpty("whitelist", List.of(), () -> "", o -> o instanceof String);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> IGNORE_TEXTS = B

@@ -27,6 +27,7 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
 - `discordWebhook` : ton URL de webhook Discord (à garder secrète, ne la mets jamais dans le dépôt).
 - `minDistance`, `maxDistance`, `corridorWidth` : le couloir de scan.
 - `whitelist` : exceptions à la blacklist (même format) : ces blocs sont envoyés même s'ils sont blacklistés.
+  Seuils d'argent (K, M, B, T, Q) : `"$:500K"` = revenu d'au moins 500K/s, `"price:1M"` = prix d'au moins 1M.
 - `ignoreTexts` : mots qui font ignorer tout un texte (leaderboard : "Top", "Leaderboard"...).
 - `variants` : variantes reconnues (Golden, Diamond, Rainbow). Un bloc sans variante est "Base".
 - `blacklist` : blocs à ignorer, à modifier à la main. Tout le reste est envoyé.
