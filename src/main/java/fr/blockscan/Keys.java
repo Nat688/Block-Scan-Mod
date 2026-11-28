@@ -1,7 +1,5 @@
 package fr.blockscan;
 
-import org.lwjgl.glfw.GLFW;
-
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
@@ -15,12 +13,14 @@ import net.neoforged.neoforge.common.util.Lazy;
 public final class Keys {
     private Keys() {}
 
+    private static final int KEY_B = 66; // code de la touche B (GLFW_KEY_B)
+
     static final KeyMapping.Category CATEGORY =
             new KeyMapping.Category(Identifier.fromNamespaceAndPath(BlockScan.MODID, "main"));
 
     // Créée au moment de l'enregistrement, comme le recommande la doc NeoForge
     static final Lazy<KeyMapping> OPEN_MENU =
-            Lazy.of(() -> new KeyMapping("key.blockscan.open_menu", GLFW.GLFW_KEY_B, CATEGORY));
+            Lazy.of(() -> new KeyMapping("key.blockscan.open_menu", KEY_B, CATEGORY));
 
     @SubscribeEvent
     static void register(RegisterKeyMappingsEvent event) {

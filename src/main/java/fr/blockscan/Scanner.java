@@ -42,10 +42,9 @@ public class Scanner {
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen == null) {
-            while (Keys.OPEN_MENU.get().consumeClick()) {
-                mc.setScreen(new ConfigurationScreen(BlockScan.container(), null));
-            }
+        // Les touches ne sont pas transmises au jeu quand un écran est ouvert : pas besoin de le vérifier.
+        while (Keys.OPEN_MENU.get().consumeClick()) {
+            mc.gui.setScreen(new ConfigurationScreen(BlockScan.container(), null));
         }
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;
