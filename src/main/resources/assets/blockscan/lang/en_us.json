@@ -1,0 +1,25 @@
+{
+  "key.blockscan.open_menu": "Open BlockScan menu",
+  "key.category.blockscan.main": "BlockScan",
+
+  "blockscan.configuration.title": "BlockScan Settings",
+  "blockscan.configuration.section.blockscan.client.toml": "BlockScan Settings",
+  "blockscan.configuration.section.blockscan.client.toml.title": "BlockScan Settings",
+
+  "blockscan.configuration.discordWebhook": "Discord: webhook URL",
+  "blockscan.configuration.imageUrlTemplate": "Discord: block image source",
+  "blockscan.configuration.pingEveryoneOnBlocks": "Discord: @everyone on blocks",
+  "blockscan.configuration.pingEveryoneOnPlayers": "Discord: @everyone on players",
+  "blockscan.configuration.recapEveryMinutes": "Recap: every X minutes",
+  "blockscan.configuration.recapDiagnostics": "Recap: diagnostics",
+  "blockscan.configuration.minDistance": "Area: minimum distance",
+  "blockscan.configuration.maxDistance": "Area: maximum distance",
+  "blockscan.configuration.corridorWidth": "Area: corridor width",
+  "blockscan.configuration.blacklist": "Filter: blacklist",
+  "blockscan.configuration.whitelist": "Filter: whitelist (takes priority)",
+  "blockscan.configuration.ignoreTexts": "Filter: texts to ignore",
+  "blockscan.configuration.variants": "Filter: known variants",
+  "blockscan.configuration.playerAlertThreshold": "Players: alert threshold",
+  "blockscan.configuration.playerAlertMode": "Players: mode (up / down / both)",
+  "blockscan.configuration.debugDump": "Debug: write to logs"
+}

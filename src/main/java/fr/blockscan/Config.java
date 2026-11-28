@@ -7,10 +7,35 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public class Config {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
+    // ---- Discord ----
     public static final ModConfigSpec.ConfigValue<String> WEBHOOK = B
             .comment("URL du webhook Discord. Garde-la secrète.")
             .define("discordWebhook", "");
 
+    public static final ModConfigSpec.ConfigValue<String> IMAGE_TEMPLATE = B
+            .comment("URL de l'image du bloc dans le message Discord.",
+                    "{name_title} = nom avec majuscules et underscores (Crying_Obsidian), {id} = en minuscules (crying_obsidian).",
+                    "Laisse vide pour ne pas mettre d'image.")
+            .define("imageUrlTemplate", "https://minecraft.wiki/w/Special:FilePath/Invicon_{name_title}.png");
+
+    public static final ModConfigSpec.BooleanValue PING_BLOCKS = B
+            .comment("Ajoute @everyone aux messages de nouveaux blocs.")
+            .define("pingEveryoneOnBlocks", true);
+
+    public static final ModConfigSpec.BooleanValue PING_PLAYERS = B
+            .comment("Ajoute @everyone aux messages de nombre de joueurs.")
+            .define("pingEveryoneOnPlayers", true);
+
+    // ---- Récaps ----
+    public static final ModConfigSpec.IntValue RECAP_MINUTES = B
+            .comment("Intervalle du récap Discord, en minutes (1 = un récap par minute, pratique pour tester).")
+            .defineInRange("recapEveryMinutes", 60, 1, 1440);
+
+    public static final ModConfigSpec.BooleanValue RECAP_DIAG = B
+            .comment("Ajoute au récap des infos de diagnostic : textes lus, blocs hors couloir, blocs de la blacklist (non envoyés)...")
+            .define("recapDiagnostics", true);
+
+    // ---- Zone de scan ----
     public static final ModConfigSpec.IntValue MIN_DISTANCE = B
             .comment("Les blocs plus près que ça de toi (en horizontal) sont ignorés. La hauteur ne compte pas.")
             .defineInRange("minDistance", 20, 0, 200);
@@ -23,10 +48,7 @@ public class Config {
             .comment("Largeur du couloir scanné devant toi (5 = 5 blocs de large, jamais sur les côtés).")
             .defineInRange("corridorWidth", 5, 1, 64);
 
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> VARIANTS = B
-            .comment("Variantes reconnues devant le nom du bloc. Sans variante = \"Base\".")
-            .defineListAllowEmpty("variants", List.of("Golden", "Diamond", "Rainbow"), () -> "", o -> o instanceof String);
-
+    // ---- Filtres ----
     public static final ModConfigSpec.ConfigValue<List<? extends String>> BLACKLIST = B
             .comment("Blocs à ignorer (rien n'est compté ni envoyé). Tout le reste est envoyé sur Discord.",
                     "Une entrée par ligne, au choix :",
@@ -37,12 +59,22 @@ public class Config {
                     "  \"rarity:Common\"      -> toute une rareté")
             .defineListAllowEmpty("blacklist", List.of(), () -> "", o -> o instanceof String);
 
-    public static final ModConfigSpec.ConfigValue<String> IMAGE_TEMPLATE = B
-            .comment("URL de l'image du bloc dans le message Discord.",
-                    "{name_title} = nom avec majuscules et underscores (Crying_Obsidian), {id} = en minuscules (crying_obsidian).",
-                    "Laisse vide pour ne pas mettre d'image.")
-            .define("imageUrlTemplate", "https://minecraft.wiki/w/Special:FilePath/Invicon_{name_title}.png");
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> WHITELIST = B
+            .comment("Exceptions à la blacklist : un bloc qui correspond ici est envoyé même s'il est dans la blacklist.",
+                    "Même format que la blacklist. Exemple : blacklist \"Dirt Block\" + whitelist \"Rainbow:Dirt Block\"",
+                    "ignore tous les Dirt Block sauf le Rainbow. Une whitelist vide ne change rien.")
+            .defineListAllowEmpty("whitelist", List.of(), () -> "", o -> o instanceof String);
 
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> IGNORE_TEXTS = B
+            .comment("Textes à ignorer complètement (leaderboards, panneaux...) : tout groupe de texte qui contient",
+                    "l'un de ces mots (mot entier, sans tenir compte de la casse) n'est jamais lu comme un bloc.")
+            .defineListAllowEmpty("ignoreTexts", List.of("Top", "Leaderboard"), () -> "", o -> o instanceof String);
+
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> VARIANTS = B
+            .comment("Variantes reconnues devant le nom du bloc. Sans variante = \"Base\".")
+            .defineListAllowEmpty("variants", List.of("Golden", "Diamond", "Rainbow"), () -> "", o -> o instanceof String);
+
+    // ---- Joueurs ----
     public static final ModConfigSpec.IntValue PLAYER_THRESHOLD = B
             .comment("Nombre de joueurs en ligne (liste du tab, toi compris) qui déclenche un message Discord. 0 = désactivé.")
             .defineInRange("playerAlertThreshold", 0, 0, 1000);
@@ -51,22 +83,7 @@ public class Config {
             .comment("up = prévenir quand le seuil est atteint, down = quand on repasse dessous, both = les deux.")
             .define("playerAlertMode", "up", o -> o instanceof String v && (v.equals("up") || v.equals("down") || v.equals("both")));
 
-    public static final ModConfigSpec.BooleanValue PING_BLOCKS = B
-            .comment("Ajoute @everyone aux messages de nouveaux blocs.")
-            .define("pingEveryoneOnBlocks", true);
-
-    public static final ModConfigSpec.BooleanValue PING_PLAYERS = B
-            .comment("Ajoute @everyone aux messages de nombre de joueurs.")
-            .define("pingEveryoneOnPlayers", true);
-
-    public static final ModConfigSpec.IntValue RECAP_MINUTES = B
-            .comment("Intervalle du récap Discord, en minutes (1 = un récap par minute, pratique pour tester).")
-            .defineInRange("recapEveryMinutes", 60, 1, 1440);
-
-    public static final ModConfigSpec.BooleanValue RECAP_DIAG = B
-            .comment("Ajoute au récap des infos de diagnostic : textes lus, blocs hors couloir, blocs de la blacklist (non envoyés)...")
-            .define("recapDiagnostics", true);
-
+    // ---- Debug ----
     public static final ModConfigSpec.BooleanValue DEBUG_DUMP = B
             .comment("Écrit dans les logs les textes lus et la position des blocs par rapport à toi (toutes les 5 s).",
                     "Utile pour vérifier la lecture et le couloir.")

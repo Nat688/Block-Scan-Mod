@@ -18,10 +18,16 @@ Uniquement dans un couloir DEVANT toi (la direction où tu regardes, à plat) :
 
 Si le build échoue (rouge), ouvre le détail de l'étape "Build with Gradle" : l'erreur indique la ligne à corriger.
 
+## Menu en jeu
+Appuie sur **B** (touche modifiable dans Options > Contrôles > BlockScan) pour ouvrir le menu de réglages.
+Il est aussi accessible via Mods > BlockScan > Config. Les changements sont enregistrés et appliqués tout de suite.
+
 ## Réglages
 Au premier lancement, `config/blockscan-client.toml` est créé :
 - `discordWebhook` : ton URL de webhook Discord (à garder secrète, ne la mets jamais dans le dépôt).
 - `minDistance`, `maxDistance`, `corridorWidth` : le couloir de scan.
+- `whitelist` : exceptions à la blacklist (même format) : ces blocs sont envoyés même s'ils sont blacklistés.
+- `ignoreTexts` : mots qui font ignorer tout un texte (leaderboard : "Top", "Leaderboard"...).
 - `variants` : variantes reconnues (Golden, Diamond, Rainbow). Un bloc sans variante est "Base".
 - `blacklist` : blocs à ignorer, à modifier à la main. Tout le reste est envoyé.
   `"Obsidian"` (toutes variantes), `"Base:Obsidian"`, `"Golden:Obsidian"`, `"Golden:*"` (toute une variante),

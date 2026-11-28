@@ -17,6 +17,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 
 /**
  * Lit les hologrammes (entités avec un nom affiché) dans un couloir devant le joueur, regroupe les lignes
@@ -41,6 +42,11 @@ public class Scanner {
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.screen == null) {
+            while (Keys.OPEN_MENU.get().consumeClick()) {
+                mc.setScreen(new ConfigurationScreen(BlockScan.container(), null));
+            }
+        }
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;
         if (level == null || player == null) {
@@ -86,6 +92,7 @@ public class Scanner {
             }
         }
         groups.addAll(group(singles));
+        groups.removeIf(Scanner::ignoredText); // leaderboards, panneaux...
 
         List<Parsed> blocks = new ArrayList<>();
         List<List<Line>> unparsed = new ArrayList<>();
@@ -115,14 +122,14 @@ public class Scanner {
             if (inCorridor) inCorr++;
             if (dump) {
                 BlockScan.LOGGER.info("  bloc {} | {} | {} | {} | devant={} cote={} -> {}", p.fullName(), p.rarity, p.income, p.price,
-                        fmt(forward), fmt(lateral), (inCorridor ? "DANS le couloir" : "hors couloir") + (blacklisted(p) ? " [blacklist]" : ""));
+                        fmt(forward), fmt(lateral), (inCorridor ? "DANS le couloir" : "hors couloir") + (ignored(p) ? " [blacklist]" : ""));
             }
 
             String key = p.id + "|" + p.fullName() + "|" + p.rarity;
             current.add(key);
             if (!inCorridor) continue;
             if (SEEN.contains(key) || SEEN_BLACK.contains(key)) continue;
-            if (blacklisted(p)) {
+            if (ignored(p)) {
                 SEEN_BLACK.add(key);
                 Recap.recordBlacklisted(p); // vu, compté dans le diagnostic, mais jamais envoyé
                 continue;
@@ -280,8 +287,13 @@ public class Scanner {
         return s.replaceAll("[^\\p{L}\\p{N} '.\\-]", " ").replaceAll("\\s+", " ").trim();
     }
 
-    static boolean blacklisted(Parsed p) {
-        for (String raw : Config.BLACKLIST.get()) {
+    /** Ignoré = dans la blacklist, sauf s'il est aussi dans la whitelist (qui l'emporte). */
+    static boolean ignored(Parsed p) {
+        return matches(Config.BLACKLIST.get(), p) && !matches(Config.WHITELIST.get(), p);
+    }
+
+    private static boolean matches(List<? extends String> entries, Parsed p) {
+        for (String raw : entries) {
             String e = raw.trim();
             if (e.isEmpty()) continue;
             int i = e.indexOf(':');
@@ -300,9 +312,19 @@ public class Scanner {
         return false;
     }
 
+    /** Groupe de texte à ne jamais lire (leaderboard...) : un des mots de ignoreTexts apparaît (mot entier). */
+    private static boolean ignoredText(List<Line> g) {
+        for (String raw : Config.IGNORE_TEXTS.get()) {
+            if (raw.isBlank()) continue;
+            Pattern pt = Pattern.compile("\\b" + Pattern.quote(raw.trim()) + "\\b", Pattern.CASE_INSENSITIVE);
+            for (Line l : g) if (pt.matcher(l.text).find()) return true;
+        }
+        return false;
+    }
+
     /** Un groupe d'au moins 2 lignes avec un "$" : ça ressemble à un bloc (ça exclut les prix isolés des socles). */
     private static boolean looksLikeBlock(List<Line> g) {
-        if (g.size() < 2) return false;
+        if (g.size() < 2 || g.size() > 8) return false;
         for (Line l : g) if (l.text.indexOf('$') >= 0) return true;
         return false;
     }

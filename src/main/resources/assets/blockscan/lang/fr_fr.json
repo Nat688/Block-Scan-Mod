@@ -1,0 +1,46 @@
+{
+  "key.blockscan.open_menu": "Ouvrir le menu BlockScan",
+  "key.category.blockscan.main": "BlockScan",
+
+  "blockscan.configuration.title": "BlockScan - Réglages",
+  "blockscan.configuration.section.blockscan.client.toml": "BlockScan - Réglages",
+  "blockscan.configuration.section.blockscan.client.toml.title": "BlockScan - Réglages",
+
+  "blockscan.configuration.discordWebhook": "Discord : URL du webhook",
+  "blockscan.configuration.discordWebhook.tooltip": "Adresse du webhook où envoyer les messages. Garde-la secrète.",
+  "blockscan.configuration.imageUrlTemplate": "Discord : source de l'image du bloc",
+  "blockscan.configuration.imageUrlTemplate.tooltip": "{name_title} = Crying_Obsidian, {id} = crying_obsidian. Vide = pas d'image.",
+  "blockscan.configuration.pingEveryoneOnBlocks": "Discord : @everyone sur les blocs",
+  "blockscan.configuration.pingEveryoneOnBlocks.tooltip": "Ajoute @everyone aux messages de nouveaux blocs.",
+  "blockscan.configuration.pingEveryoneOnPlayers": "Discord : @everyone sur les joueurs",
+  "blockscan.configuration.pingEveryoneOnPlayers.tooltip": "Ajoute @everyone aux messages de nombre de joueurs.",
+
+  "blockscan.configuration.recapEveryMinutes": "Récap : toutes les X minutes",
+  "blockscan.configuration.recapEveryMinutes.tooltip": "60 = un récap par heure. Mets 1 pour tester.",
+  "blockscan.configuration.recapDiagnostics": "Récap : diagnostic",
+  "blockscan.configuration.recapDiagnostics.tooltip": "Ajoute au récap ce que le mod voit (textes lus, blocs hors couloir, blacklist...).",
+
+  "blockscan.configuration.minDistance": "Zone : distance minimale",
+  "blockscan.configuration.minDistance.tooltip": "Les blocs plus près que ça de toi sont ignorés (la hauteur ne compte pas).",
+  "blockscan.configuration.maxDistance": "Zone : distance maximale",
+  "blockscan.configuration.maxDistance.tooltip": "Les blocs plus loin que ça devant toi sont ignorés.",
+  "blockscan.configuration.corridorWidth": "Zone : largeur du couloir",
+  "blockscan.configuration.corridorWidth.tooltip": "5 = 5 blocs de large devant toi, jamais sur les côtés.",
+
+  "blockscan.configuration.blacklist": "Filtre : blacklist",
+  "blockscan.configuration.blacklist.tooltip": "Blocs à ignorer. Formats : Obsidian, Base:Obsidian, Golden:Obsidian, Golden:*, rarity:Common.",
+  "blockscan.configuration.whitelist": "Filtre : whitelist (prioritaire)",
+  "blockscan.configuration.whitelist.tooltip": "Exceptions à la blacklist : ces blocs sont envoyés quand même. Même format.",
+  "blockscan.configuration.ignoreTexts": "Filtre : textes à ignorer",
+  "blockscan.configuration.ignoreTexts.tooltip": "Tout groupe de texte contenant l'un de ces mots (leaderboard...) n'est jamais lu comme un bloc.",
+  "blockscan.configuration.variants": "Filtre : variantes reconnues",
+  "blockscan.configuration.variants.tooltip": "Variantes lues devant le nom (Golden, Diamond, Rainbow). Sans variante = Base.",
+
+  "blockscan.configuration.playerAlertThreshold": "Joueurs : seuil d'alerte",
+  "blockscan.configuration.playerAlertThreshold.tooltip": "Nombre de joueurs (liste du tab, toi compris) qui déclenche un message. 0 = désactivé.",
+  "blockscan.configuration.playerAlertMode": "Joueurs : mode (up / down / both)",
+  "blockscan.configuration.playerAlertMode.tooltip": "up = seuil atteint, down = repasse dessous, both = les deux.",
+
+  "blockscan.configuration.debugDump": "Debug : écrire dans les logs",
+  "blockscan.configuration.debugDump.tooltip": "Écrit les textes lus et la position des blocs dans logs/latest.log."
+}
