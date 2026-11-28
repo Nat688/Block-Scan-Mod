@@ -42,5 +42,18 @@
   "blockscan.configuration.resetStats.tooltip": "Remet à zéro l'historique des blocs vus : luck, probabilités par rareté et compteurs. Ne touche pas à tes réglages.",
   "blockscan.configuration.resetStats.button": "Réinitialiser",
   "blockscan.configuration.resetStats.confirm.title": "Réinitialiser les stats ?",
-  "blockscan.configuration.resetStats.confirm.message": "Tout l'historique des blocs vus sera effacé (luck, probabilités, compteurs). Tes réglages ne changent pas. Cette action est définitive."
+  "blockscan.configuration.resetStats.confirm.message": "Tout l'historique des blocs vus sera effacé (luck, probabilités, compteurs). Tes réglages ne changent pas. Cette action est définitive.",
+  "key.blockscan.toggle_players": "Activer / désactiver l'alerte joueurs",
+  "blockscan.players.on": "[BlockScan] Alerte joueurs activée",
+  "blockscan.players.off": "[BlockScan] Alerte joueurs désactivée",
+  "blockscan.configuration.playerSource": "Joueurs : source du nombre",
+  "blockscan.configuration.playerSource.tooltip": "hologram = lu sur un hologramme derrière toi, tab = liste du tab.",
+  "blockscan.configuration.playerHoloMinBehind": "Joueurs : hologramme, distance min derrière toi",
+  "blockscan.configuration.playerHoloMinBehind.tooltip": "Distance minimale derrière toi (en blocs) où chercher l'hologramme.",
+  "blockscan.configuration.playerHoloMaxBehind": "Joueurs : hologramme, distance max derrière toi",
+  "blockscan.configuration.playerHoloMaxBehind.tooltip": "Distance maximale derrière toi (en blocs) où chercher l'hologramme.",
+  "blockscan.configuration.playerHoloWidth": "Joueurs : hologramme, largeur de la zone",
+  "blockscan.configuration.playerHoloWidth.tooltip": "Largeur de la zone derrière toi, de gauche à droite (en blocs).",
+  "blockscan.configuration.playerHoloPattern": "Joueurs : motif de lecture du nombre",
+  "blockscan.configuration.playerHoloPattern.tooltip": "Expression régulière dont le 1er groupe est le nombre. Défaut : lit 11 dans 11/100. Pour Players: 11 écris (\\\\d+)."
 }

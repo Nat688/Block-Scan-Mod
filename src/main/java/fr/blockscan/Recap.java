@@ -49,6 +49,7 @@ public final class Recap {
     private static int winMaxWithId = 0, winMaxIdTotal = 0;
     private static final java.util.Set<String> winUnrec = new java.util.LinkedHashSet<>();
     private static int lastPlayers = -1;
+    private static String lastHoloSample = null;
 
     static void init() {
         file = FMLPaths.CONFIGDIR.get().resolve("blockscan-stats.json");
@@ -126,6 +127,10 @@ public final class Recap {
             winMaxWithId = Math.max(winMaxWithId, withId);
             winMaxIdTotal = Math.max(winMaxIdTotal, total);
         }
+    }
+
+    static void setHoloSample(String s) {
+        synchronized (LOCK) { lastHoloSample = s; }
     }
 
     static void setPlayers(int n) {
@@ -259,7 +264,13 @@ public final class Recap {
             d.append("\nNon reconnus dans le couloir (max sur un scan) : ").append(winMaxUnrec);
             if (!winUnrec.isEmpty()) d.append("\n```").append(String.join("\n", winUnrec)).append("```");
         }
-        if (lastPlayers >= 0) d.append("\nJoueurs en ligne (liste du tab, toi compris) : ").append(lastPlayers);
+        boolean holoSource = "hologram".equals(Config.PLAYER_SOURCE.get());
+        if (lastPlayers >= 0) {
+            d.append("\nJoueurs en ligne (").append(holoSource ? "hologramme" : "liste du tab, toi compris").append(") : ").append(lastPlayers);
+        }
+        if (holoSource) {
+            d.append("\nHologramme joueurs (derrière toi) : ").append(lastHoloSample == null ? "aucun texte trouvé dans la zone" : lastHoloSample);
+        }
         if (winSample != null && winMaxBlocks == 0) d.append("\nTextes lus (exemples) :\n```").append(winSample).append("```");
         if (hourTotal == 0) {
             d.append("\nPiste : ");

@@ -42,6 +42,10 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
 - `recapEveryMinutes` : intervalle du récap Discord (60 par défaut, mets 1 pour un récap par minute pendant les tests).
 - `recapDiagnostics` : ajoute au récap ce que le mod voit (textes lus, blocs reconnus, blocs hors couloir, blocs de la
   blacklist vus mais non envoyés) et une piste quand 0 bloc est compté.
+- `playerSource` : `hologram` (par défaut) lit le nombre sur un hologramme situé 1 à 5 blocs DERRIÈRE toi
+  (`playerHoloMinBehind`, `playerHoloMaxBehind`, `playerHoloWidth`), `tab` lit la liste du tab.
+  `playerHoloPattern` indique comment lire le nombre dans le texte (défaut : `11` dans `11/100`).
+  La touche **F9** (modifiable dans Contrôles) active / désactive l'alerte joueurs.
 - `playerAlertThreshold` / `playerAlertMode` : message Discord quand le nombre de joueurs (liste du tab) atteint
   (`up`), repasse sous (`down`) ou les deux (`both`) ce nombre. 0 = désactivé.
 - `pingEveryoneOnWhitelist` : les blocs de la whitelist pinguent @everyone même si `pingEveryoneOnBlocks` est coupé

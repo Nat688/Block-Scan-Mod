@@ -14,6 +14,7 @@ public final class Keys {
     private Keys() {}
 
     private static final int KEY_B = 66; // code de la touche B (GLFW_KEY_B)
+    private static final int KEY_F9 = 298; // code de la touche F9 (GLFW_KEY_F9)
 
     static final KeyMapping.Category CATEGORY =
             new KeyMapping.Category(Identifier.fromNamespaceAndPath(BlockScan.MODID, "main"));
@@ -22,9 +23,14 @@ public final class Keys {
     static final Lazy<KeyMapping> OPEN_MENU =
             Lazy.of(() -> new KeyMapping("key.blockscan.open_menu", KEY_B, CATEGORY));
 
+    /** Active / désactive l'alerte sur le nombre de joueurs. Modifiable dans Options > Contrôles > BlockScan. */
+    static final Lazy<KeyMapping> TOGGLE_PLAYERS =
+            Lazy.of(() -> new KeyMapping("key.blockscan.toggle_players", KEY_F9, CATEGORY));
+
     @SubscribeEvent
     static void register(RegisterKeyMappingsEvent event) {
         event.registerCategory(CATEGORY);
         event.register(OPEN_MENU.get());
+        event.register(TOGGLE_PLAYERS.get());
     }
 }

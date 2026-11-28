@@ -25,5 +25,13 @@
   "blockscan.configuration.resetStats.tooltip": "Resets the history of seen blocks: luck, rarity probabilities and counters. Your settings are kept.",
   "blockscan.configuration.resetStats.button": "Reset",
   "blockscan.configuration.resetStats.confirm.title": "Reset stats?",
-  "blockscan.configuration.resetStats.confirm.message": "All block history will be erased (luck, probabilities, counters). Your settings are kept. This cannot be undone."
+  "blockscan.configuration.resetStats.confirm.message": "All block history will be erased (luck, probabilities, counters). Your settings are kept. This cannot be undone.",
+  "key.blockscan.toggle_players": "Toggle player-count alert",
+  "blockscan.players.on": "[BlockScan] Player alert enabled",
+  "blockscan.players.off": "[BlockScan] Player alert disabled",
+  "blockscan.configuration.playerSource": "Players: count source",
+  "blockscan.configuration.playerHoloMinBehind": "Players: hologram min distance behind",
+  "blockscan.configuration.playerHoloMaxBehind": "Players: hologram max distance behind",
+  "blockscan.configuration.playerHoloWidth": "Players: hologram zone width",
+  "blockscan.configuration.playerHoloPattern": "Players: count reading pattern"
 }

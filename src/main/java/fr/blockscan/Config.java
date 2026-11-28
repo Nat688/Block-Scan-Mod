@@ -1,6 +1,7 @@
 package fr.blockscan;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -88,6 +89,30 @@ public class Config {
     public static final ModConfigSpec.ConfigValue<String> PLAYER_MODE = B
             .comment("up = prévenir quand le seuil est atteint, down = quand on repasse dessous, both = les deux.")
             .define("playerAlertMode", "up", o -> o instanceof String v && (v.equals("up") || v.equals("down") || v.equals("both")));
+
+    public static final ModConfigSpec.ConfigValue<String> PLAYER_SOURCE = B
+            .comment("D'où vient le nombre de joueurs : \"hologram\" = hologramme derrière toi, \"tab\" = liste du tab.")
+            .define("playerSource", "hologram", o -> o instanceof String v && (v.equals("hologram") || v.equals("tab")));
+
+    public static final ModConfigSpec.IntValue PLAYER_HOLO_MIN = B
+            .comment("Hologramme des joueurs : distance minimale DERRIÈRE toi, en blocs.")
+            .defineInRange("playerHoloMinBehind", 1, 0, 50);
+
+    public static final ModConfigSpec.IntValue PLAYER_HOLO_MAX = B
+            .comment("Hologramme des joueurs : distance maximale DERRIÈRE toi, en blocs.")
+            .defineInRange("playerHoloMaxBehind", 5, 1, 50);
+
+    public static final ModConfigSpec.IntValue PLAYER_HOLO_WIDTH = B
+            .comment("Hologramme des joueurs : largeur de la zone derrière toi (de gauche à droite), en blocs.")
+            .defineInRange("playerHoloWidth", 9, 1, 64);
+
+    public static final ModConfigSpec.ConfigValue<String> PLAYER_HOLO_PATTERN = B
+            .comment("Comment lire le nombre dans le texte de l'hologramme : expression régulière dont le 1er groupe () est le nombre.",
+                    "Par défaut \"(\\d+)\\s*/\\s*\\d+\" lit 11 dans \"11/100\". Pour \"Players: 11\" : \"(\\d+)\".")
+            .define("playerHoloPattern", "(\\d+)\\s*/\\s*\\d+", o -> {
+                if (!(o instanceof String str)) return false;
+                try { Pattern.compile(str); return true; } catch (Exception e) { return false; }
+            });
 
     // ---- Debug ----
     public static final ModConfigSpec.BooleanValue DEBUG_DUMP = B

@@ -49,6 +49,7 @@ public class Scanner {
         while (Keys.OPEN_MENU.get().consumeClick()) {
             mc.gui.setScreen(BlockScan.menu(null));
         }
+        while (Keys.TOGGLE_PLAYERS.get().consumeClick()) Players.toggle(mc);
         ClientLevel level = mc.level;
         LocalPlayer player = mc.player;
         if (level == null || player == null) {
@@ -99,6 +100,9 @@ public class Scanner {
         }
         groups.addAll(group(singles));
         groups.removeIf(Scanner::ignoredText); // leaderboards, panneaux...
+
+        // Nombre de joueurs lu sur un hologramme situé derrière toi
+        if ("hologram".equals(Config.PLAYER_SOURCE.get())) readPlayersHologram(groups, px, pz, fx, fz, rx, rz);
 
         List<Parsed> blocks = new ArrayList<>();
         List<List<Line>> unparsed = new ArrayList<>();
@@ -409,6 +413,56 @@ public class Scanner {
             for (Line l : g) if (pt.matcher(l.text).find()) return true;
         }
         return false;
+    }
+
+    private static Pattern holoPattern = null;
+    private static String holoPatternSrc = null;
+
+    private static Pattern holoPattern() {
+        String src = Config.PLAYER_HOLO_PATTERN.get();
+        if (holoPattern == null || !src.equals(holoPatternSrc)) {
+            try { holoPattern = Pattern.compile(src); } catch (Exception e) { holoPattern = Pattern.compile("(\\d+)\\s*/\\s*\\d+"); }
+            holoPatternSrc = src;
+        }
+        return holoPattern;
+    }
+
+    /** Cherche, entre minBehind et maxBehind blocs derrière toi, un texte dont le motif donne le nombre de joueurs. */
+    private static void readPlayersHologram(List<List<Line>> groups, double px, double pz,
+                                            double fx, double fz, double rx, double rz) {
+        double minB = Config.PLAYER_HOLO_MIN.getAsInt();
+        double maxB = Config.PLAYER_HOLO_MAX.getAsInt();
+        double halfW = Config.PLAYER_HOLO_WIDTH.getAsInt() / 2.0;
+        Pattern pt = holoPattern();
+        String sample = null;
+        for (List<Line> g : groups) {
+            Line ref = g.get(0);
+            double dx = ref.x - px, dz = ref.z - pz;
+            double forward = dx * fx + dz * fz;   // négatif = derrière toi
+            double lateral = dx * rx + dz * rz;
+            if (forward > -minB || forward < -maxB || Math.abs(lateral) > halfW) continue;
+            StringBuilder sb = new StringBuilder();
+            for (Line l : g) {
+                if (sb.length() > 0) sb.append(" / ");
+                sb.append(l.text);
+            }
+            String joined = sb.toString();
+            String shown = esc(joined);
+            if (shown.length() > 150) shown = shown.substring(0, 150);
+            if (sample == null) sample = shown;
+            Matcher m = pt.matcher(joined);
+            if (m.find()) {
+                try {
+                    int n = Integer.parseInt(m.group(1));
+                    Recap.setHoloSample(shown);
+                    Players.fromHologram(n);
+                    return;
+                } catch (Exception ignored) {
+                    // motif sans groupe valide : on continue
+                }
+            }
+        }
+        Recap.setHoloSample(sample); // rien de lisible : on garde un exemple pour le diagnostic
     }
 
     /** Un groupe d'au moins 2 lignes avec un "$" : ça ressemble à un bloc (ça exclut les prix isolés des socles). */
