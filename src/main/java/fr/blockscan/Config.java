@@ -39,8 +39,17 @@ public class Config {
 
     // ---- Récaps ----
     public static final ModConfigSpec.IntValue RECAP_MINUTES = B
-            .comment("Intervalle du récap Discord, en minutes (1 = un récap par minute, pratique pour tester).")
-            .defineInRange("recapEveryMinutes", 60, 1, 1440);
+            .comment("Intervalle du récap Discord, en minutes (60 = un par heure, 1 = un par minute pour tester).",
+                    "0 = désactivé (plus de récap périodique).")
+            .defineInRange("recapEveryMinutes", 60, 0, 1440);
+
+    public static final ModConfigSpec.BooleanValue RECAP_ON_CLOSE = B
+            .comment("ON = à la fermeture du jeu, envoie les gros récaps : fin de session, luck du jour et probabilités par rareté.")
+            .define("recapOnClose", true);
+
+    public static final ModConfigSpec.BooleanValue RECAP_ON_OPEN = B
+            .comment("ON = au lancement du jeu, envoie les probabilités par rareté et la luck de la veille si elle n'a pas été envoyée.")
+            .define("recapOnOpen", true);
 
     public static final ModConfigSpec.BooleanValue RECAP_DIAG = B
             .comment("Ajoute au récap des infos de diagnostic : textes lus, blocs hors couloir, blocs de la blacklist (non envoyés)...")
@@ -79,11 +88,15 @@ public class Config {
             .defineListAllowEmpty("whitelist", List.of(), () -> "", o -> o instanceof String);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> SUPPORT_WHITELIST = B
-            .comment("Whitelist des blocs SUPPORT : les blocs du monde sous le bloc détecté (là où il se trouve).",
-                    "ATTENTION : un bloc posé sur l'un de ces blocs est TOUJOURS envoyé, même s'il est blacklisté (et ping selon",
-                    "pingEveryoneOnWhitelist). Si tous les blocs glissent sur ce matériau, ta blacklist ne filtre plus rien.",
-                    "Ids de blocs, ex : black_wool. Le mod regarde les 3 premiers blocs sous lui. Vide par défaut.")
+            .comment("Blocs SUPPORT : les blocs du monde sous le bloc détecté (là où il se trouve). Ids de blocs, ex : black_wool.",
+                    "Un bloc posé sur l'un d'eux ping (selon pingEveryoneOnWhitelist). Il ne contourne la blacklist que si",
+                    "supportOverridesBlacklist est activé. Le mod regarde les 3 premiers blocs sous lui. Vide par défaut.")
             .defineListAllowEmpty("supportWhitelist", List.of(), () -> "", o -> o instanceof String);
+
+    public static final ModConfigSpec.BooleanValue SUPPORT_OVERRIDES = B
+            .comment("true = un bloc posé sur un support listé est envoyé même s'il est blacklisté.",
+                    "ATTENTION : si tous les blocs glissent sur ce matériau, la blacklist ne filtre plus rien. false par défaut.")
+            .define("supportOverridesBlacklist", false);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> IGNORE_TEXTS = B
             .comment("Textes à ignorer complètement (leaderboards, panneaux...) : tout groupe de texte qui contient",

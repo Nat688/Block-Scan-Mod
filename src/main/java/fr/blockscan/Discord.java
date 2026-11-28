@@ -68,9 +68,9 @@ final class Discord {
     }
 
     /** whitelisted = le bloc correspond à la whitelist : il peut pinguer même si le ping général est coupé. */
-    static void enqueueBlock(Scanner.Parsed p, boolean whitelisted) {
+    static void enqueueBlock(Scanner.Parsed p, boolean whitelisted, String reason) {
         boolean ping = Config.PING_BLOCKS.getAsBoolean() || (whitelisted && Config.PING_WHITELIST.getAsBoolean());
-        PENDING.add(new Pending(blockEmbed(p), ping));
+        PENDING.add(new Pending(blockEmbed(p, reason), ping));
         while (PENDING.size() > MAX_QUEUE) PENDING.poll(); // sécurité anti-emballement
     }
 
@@ -114,7 +114,7 @@ final class Discord {
         return o;
     }
 
-    private static JsonObject blockEmbed(Scanner.Parsed p) {
+    private static JsonObject blockEmbed(Scanner.Parsed p, String reason) {
         JsonObject embed = new JsonObject();
         embed.addProperty("title", p.fullName());
         embed.addProperty("color", color(p.variant()));
@@ -126,6 +126,7 @@ final class Discord {
         fields.add(field("Revenu", p.income(), true));
         fields.add(field("Prix", p.price(), true));
         if (p.blockId() != null) fields.add(field("Bloc", p.blockId(), true));
+        fields.add(field("Raison de l'envoi", reason, false));
         embed.add("fields", fields);
 
         JsonObject footer = new JsonObject();

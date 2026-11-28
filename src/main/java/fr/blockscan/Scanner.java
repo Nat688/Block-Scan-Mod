@@ -160,17 +160,16 @@ public class Scanner {
             current.add(key);
             if (!inCorridor) continue;
             if (SEEN.contains(key) || SEEN_BLACK.contains(key)) continue;
-            String wlBy = whitelistedBy(p);
-            boolean blacklisted = matches("blacklist", Config.BLACKLIST.get(), p);
-            if (blacklisted && wlBy == null) {
+            Decision dec = decide(p);
+            if (!dec.send()) {
                 SEEN_BLACK.add(key);
                 Recap.recordBlacklisted(p); // vu, compté dans le diagnostic, mais jamais envoyé
                 continue;
             }
-            if (blacklisted) Recap.recordRescued(wlBy); // la blacklist le voulait, la whitelist l'a sauvé : on le note
+            if (dec.rescued()) Recap.recordRescued(dec.rescueBy()); // la blacklist le voulait, une whitelist l'a sauvé : on le note
             SEEN.add(key);
             Recap.record(p);
-            Discord.enqueueBlock(p, wlBy != null);
+            Discord.enqueueBlock(p, dec.ping(), dec.reason());
         }
         SEEN.retainAll(current);       // oublie les blocs qui ont disparu
         SEEN_BLACK.retainAll(current);
@@ -321,19 +320,6 @@ public class Scanner {
         return s.replaceAll("[^\\p{L}\\p{N} '.\\-]", " ").replaceAll("\\s+", " ").trim();
     }
 
-    /** Dans la whitelist (nom, id, seuil d'argent) ou posé sur un bloc de la whitelist des supports. */
-    static boolean whitelisted(Parsed p) {
-        return whitelistedBy(p) != null;
-    }
-
-    /** Dit POURQUOI un bloc est whitelisté : "whitelist:<entrée>" ou "support:<bloc>", sinon null. */
-    static String whitelistedBy(Parsed p) {
-        String e = matchingEntry("whitelist", Config.WHITELIST.get(), p);
-        if (e != null) return "whitelist:" + e;
-        String sup = supportMatch(p);
-        return sup == null ? null : "support:" + sup;
-    }
-
     private static String supportMatch(Parsed p) {
         if (p.support == null || p.support.isEmpty()) return null;
         for (String raw : Config.SUPPORT_WHITELIST.get()) {
@@ -361,9 +347,31 @@ public class Scanner {
         return out;
     }
 
-    /** Ignoré = dans la blacklist, sauf s'il est aussi dans la whitelist (qui l'emporte). */
+    /** Décision pour un bloc : envoyé ou non, avec ping ou non, et la raison (affichée dans le message Discord). */
+    record Decision(boolean send, boolean ping, String reason, boolean rescued, String rescueBy) {}
+
+    /**
+     * Règles : blacklist = bloqué, SAUF si la whitelist le contourne (nom, id, seuil d'argent), ou si supportOverridesBlacklist
+     * est activé et qu'il est posé sur un bloc de supportWhitelist. Whitelist ou support = ping selon pingEveryoneOnWhitelist.
+     */
+    static Decision decide(Parsed p) {
+        String wlEntry = matchingEntry("whitelist", Config.WHITELIST.get(), p);
+        String supEntry = supportMatch(p);
+        String wlBy = wlEntry != null ? "whitelist:" + wlEntry : null;
+        String supBy = supEntry != null ? "support:" + supEntry : null;
+        boolean blacklisted = matches("blacklist", Config.BLACKLIST.get(), p);
+        String rescueBy = wlBy != null ? wlBy : (Config.SUPPORT_OVERRIDES.getAsBoolean() ? supBy : null);
+        if (blacklisted && rescueBy == null) return new Decision(false, false, "Blacklist", false, null);
+        boolean ping = wlBy != null || supBy != null;
+        String reason = blacklisted ? "Blacklist contournée par " + rescueBy
+                : wlBy != null ? "Whitelist : " + wlBy
+                : supBy != null ? "Support : " + supBy
+                : "Pas dans la blacklist";
+        return new Decision(true, ping, reason, blacklisted, rescueBy);
+    }
+
     static boolean ignored(Parsed p) {
-        return matches("blacklist", Config.BLACKLIST.get(), p) && !whitelisted(p);
+        return !decide(p).send();
     }
 
     /** Renvoie l'entrée de la liste qui correspond au bloc (pour savoir laquelle), ou null. */

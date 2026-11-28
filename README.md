@@ -33,8 +33,8 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
 - Le mod lit aussi le bloc (entité) sous chaque hologramme : la whitelist/blacklist accepte donc un id comme
   `black_wool` ou `block:black_wool`. Si "ID du bloc détecté" reste à 0 dans le récap, regarde `logs/latest.log`
   (lignes "sous ... : entite ...") pour voir ce que le serveur utilise.
-- `supportWhitelist` : whitelist des blocs SUPPORT, c'est-à-dire les blocs du monde sous le bloc détecté (ex : `black_wool`). Attention : un bloc posé sur un support listé est TOUJOURS envoyé, même blacklisté ;
-  le récap affiche "Sauvés de la blacklist par la whitelist" pour repérer une entrée trop large.. Le diagnostic du récap liste les "Blocs support vus" pour trouver les bons ids.
+- `supportWhitelist` : whitelist des blocs SUPPORT, c'est-à-dire les blocs du monde sous le bloc détecté (ex : `black_wool`). Un bloc posé sur un support ping, mais ne contourne la blacklist que si `supportOverridesBlacklist` est activé.
+  Chaque message Discord indique sa "Raison de l'envoi", et le récap affiche "Sauvés de la blacklist par la whitelist".. Le diagnostic du récap liste les "Blocs support vus" pour trouver les bons ids.
 - Dans l'éditeur de chaque liste (whitelist, supportWhitelist, blacklist), un petit bouton **ON / OFF** sur chaque ligne
   désactive l'entrée sans la supprimer (état gardé dans `config/blockscan-disabled.json`).
 - `imageNameOverrides` : corrige le nom d'image du wiki (`Diamond Block=Block of Diamond`) ; les blocs de minerai sont déjà corrigés.
@@ -44,7 +44,9 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
   `"Obsidian"` (toutes variantes), `"Base:Obsidian"`, `"Golden:Obsidian"`, `"Golden:*"` (toute une variante),
   `"rarity:Common"` (toute une rareté).
 - `imageUrlTemplate` : source de l'image du bloc dans le message Discord (vide = pas d'image).
-- `recapEveryMinutes` : intervalle du récap Discord (60 par défaut, mets 1 pour un récap par minute pendant les tests).
+- `recapEveryMinutes` : intervalle du récap Discord (60 par défaut, 1 pour tester, **0 = désactivé**).
+- `recapOnClose` (ON/OFF) : gros récaps à la fermeture du jeu (fin de session, luck du jour, probabilités par rareté).
+- `recapOnOpen` (ON/OFF) : au lancement, probabilités par rareté et luck de la veille.
 - `recapDiagnostics` : ajoute au récap ce que le mod voit (textes lus, blocs reconnus, blocs hors couloir, blocs de la
   blacklist vus mais non envoyés) et une piste quand 0 bloc est compté.
 - `playerSource` : `hologram` (par défaut) lit le nombre sur un hologramme situé 1 à 5 blocs DERRIÈRE toi

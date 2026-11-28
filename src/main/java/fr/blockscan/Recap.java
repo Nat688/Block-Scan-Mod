@@ -75,7 +75,7 @@ public final class Recap {
         ex.scheduleAtFixedRate(Recap::tickSafe, 10, 10, TimeUnit.SECONDS);
         ex.schedule(Recap::sendPendingDaily, 30, TimeUnit.SECONDS);
         ex.schedule(() -> {
-            try { sendProbabilities("Probabilités par rareté (cumul, ouverture du jeu)"); }
+            try { if (Config.RECAP_ON_OPEN.getAsBoolean()) sendProbabilities("Probabilités par rareté (cumul, ouverture du jeu)"); }
             catch (Throwable t) { BlockScan.LOGGER.warn("[BlockScan] erreur probabilités : {}", t.toString()); }
         }, 40, TimeUnit.SECONDS);
 
@@ -187,7 +187,9 @@ public final class Recap {
             save();
             long now = System.currentTimeMillis();
             int minutes = Config.RECAP_MINUTES.getAsInt();
-            if (now - lastHourly >= minutes * 60_000L - 1_000L) {
+            if (minutes <= 0) {
+                lastHourly = now; // récap périodique désactivé : on repart de zéro si on le réactive
+            } else if (now - lastHourly >= minutes * 60_000L - 1_000L) {
                 lastHourly = now;
                 sendHourly(minutes == 60 ? "Récap de l'heure" : "Récap des " + minutes + " min");
             }
@@ -203,6 +205,7 @@ public final class Recap {
 
     private static void sendPendingDaily() {
         try {
+            if (!Config.RECAP_ON_OPEN.getAsBoolean()) return;
             String today = LocalDate.now().toString();
             String latest = null;
             synchronized (LOCK) {
@@ -217,7 +220,8 @@ public final class Recap {
     private static void onShutdown() {
         try {
             synchronized (LOCK) { if (sessionTotal == 0) { save(); return; } }
-            Discord.flushAll();
+            Discord.flushAll(); // les blocs encore en attente partent toujours
+            if (!Config.RECAP_ON_CLOSE.getAsBoolean()) { save(); return; } // gros récaps de fermeture désactivés
             sendHourly("Récap de fin de session");
             sendDaily(LocalDate.now().toString(), true);
             sendProbabilities("Probabilités par rareté (cumul, fermeture du jeu)");

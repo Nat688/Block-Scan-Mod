@@ -12,8 +12,8 @@
   "blockscan.configuration.pingEveryoneOnBlocks.tooltip": "Ajoute @everyone aux messages de nouveaux blocs.",
   "blockscan.configuration.pingEveryoneOnPlayers": "Discord : @everyone sur les joueurs",
   "blockscan.configuration.pingEveryoneOnPlayers.tooltip": "Ajoute @everyone aux messages de nombre de joueurs.",
-  "blockscan.configuration.recapEveryMinutes": "Récap : toutes les X minutes",
-  "blockscan.configuration.recapEveryMinutes.tooltip": "60 = un récap par heure. Mets 1 pour tester.",
+  "blockscan.configuration.recapEveryMinutes": "Récap : toutes les X minutes (0 = désactivé)",
+  "blockscan.configuration.recapEveryMinutes.tooltip": "60 = un récap par heure. Mets 1 pour tester, 0 pour désactiver le récap périodique.",
   "blockscan.configuration.recapDiagnostics": "Récap : diagnostic",
   "blockscan.configuration.recapDiagnostics.tooltip": "Ajoute au récap ce que le mod voit (textes lus, blocs hors couloir, blacklist...).",
   "blockscan.configuration.minDistance": "Zone : distance minimale",
@@ -62,7 +62,13 @@
   "blockscan.configuration.toggle.support": "Support : %s",
   "blockscan.configuration.toggle.tooltip": "ON = l'entrée est utilisée, OFF = ignorée sans être supprimée.",
   "blockscan.configuration.supportWhitelist": "Filtre : whitelist des blocs support",
-  "blockscan.configuration.supportWhitelist.tooltip": "Blocs du monde SOUS le bloc détecté (ex : black_wool). Un bloc posé dessus est whitelisté. Ids de blocs.",
+  "blockscan.configuration.supportWhitelist.tooltip": "Blocs du monde SOUS le bloc détecté (ex : black_wool). Un bloc posé dessus ping ; il contourne la blacklist seulement si l'option juste en dessous est activée.",
   "blockscan.configuration.imageNameOverrides": "Discord : corriger le nom de l'image",
-  "blockscan.configuration.imageNameOverrides.tooltip": "Format Nom du bloc=Nom sur le wiki, ex : Diamond Block=Block of Diamond. Les blocs de minerai sont déjà corrigés."
+  "blockscan.configuration.imageNameOverrides.tooltip": "Format Nom du bloc=Nom sur le wiki, ex : Diamond Block=Block of Diamond. Les blocs de minerai sont déjà corrigés.",
+  "blockscan.configuration.supportOverridesBlacklist": "Supports : contournent la blacklist",
+  "blockscan.configuration.supportOverridesBlacklist.tooltip": "Si activé, un bloc posé sur un support listé est envoyé même blacklisté. Attention : si tout le tapis est fait de ce bloc, la blacklist ne filtre plus rien.",
+  "blockscan.configuration.recapOnClose": "Récap : à la fermeture du jeu",
+  "blockscan.configuration.recapOnClose.tooltip": "ON = à la fermeture, envoie le récap de fin de session, la luck du jour et les probabilités par rareté.",
+  "blockscan.configuration.recapOnOpen": "Récap : au lancement du jeu",
+  "blockscan.configuration.recapOnOpen.tooltip": "ON = au lancement, envoie les probabilités par rareté et la luck de la veille si elle n'a pas été envoyée."
 }
