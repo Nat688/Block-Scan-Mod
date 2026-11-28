@@ -10,6 +10,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
@@ -34,9 +38,10 @@ public class Scanner {
     record Line(int id, double x, double y, double z, String text) {}
 
     record Parsed(int id, String variant, String base, String rarity, String income, String price,
-                  double x, double y, double z, String blockId) {
+                  double x, double y, double z, String blockId, List<String> support) {
         String fullName() { return variant.equals("Base") ? base : variant + " " + base; }
-        Parsed withBlock(String b) { return new Parsed(id, variant, base, rarity, income, price, x, y, z, b); }
+        Parsed withBlock(String b) { return new Parsed(id, variant, base, rarity, income, price, x, y, z, b, support); }
+        Parsed withSupport(List<String> s) { return new Parsed(id, variant, base, rarity, income, price, x, y, z, blockId, s); }
     }
 
     /** Une entité autour de toi : sa position, le bloc qu'elle montre (peut être null) et son type (debug). */
@@ -119,9 +124,12 @@ public class Scanner {
             Ent be = nearestBlock(bp, ents);
             if (be != null) {
                 bp = bp.withBlock(be.blockId);
-                blocks.set(i, bp);
                 withId++;
             }
+            // Blocs du monde sous le bloc (le support : laine, béton...) : depuis l'entité si on l'a, sinon depuis le texte
+            double sx = be != null ? be.x : bp.x, sy = be != null ? be.y : bp.y, sz = be != null ? be.z : bp.z;
+            bp = bp.withSupport(blocksUnder(level, sx, sy, sz));
+            blocks.set(i, bp);
             if (dump) logEntitiesUnder(bp, ents);
         }
         Recap.ids(withId, blocks.size());
@@ -144,7 +152,7 @@ public class Scanner {
             boolean inCorridor = forward >= minD && forward <= maxD && Math.abs(lateral) <= halfW;
             if (inCorridor) inCorr++;
             if (dump) {
-                BlockScan.LOGGER.info("  bloc {} | {} | {} | {} | id={} | devant={} cote={} -> {}", p.fullName(), p.rarity, p.income, p.price, p.blockId,
+                BlockScan.LOGGER.info("  bloc {} | {} | {} | {} | id={} | support={} | devant={} cote={} -> {}", p.fullName(), p.rarity, p.income, p.price, p.blockId, p.support,
                         fmt(forward), fmt(lateral), (inCorridor ? "DANS le couloir" : "hors couloir") + (ignored(p) ? " [blacklist]" : ""));
             }
 
@@ -159,7 +167,7 @@ public class Scanner {
             }
             SEEN.add(key);
             Recap.record(p);
-            Discord.enqueueBlock(p, matches(Config.WHITELIST.get(), p));
+            Discord.enqueueBlock(p, whitelisted(p));
         }
         SEEN.retainAll(current);       // oublie les blocs qui ont disparu
         SEEN_BLACK.retainAll(current);
@@ -285,7 +293,7 @@ public class Scanner {
             }
         }
         Line ref = g.get(0);
-        return new Parsed(ref.id, variant, base, rarity, income, price, ref.x, ref.y, ref.z, null);
+        return new Parsed(ref.id, variant, base, rarity, income, price, ref.x, ref.y, ref.z, null, List.of());
     }
 
     private static final Set<String> GENERIC_SUFFIX = Set.of("block", "ore", "bricks", "brick", "plank", "planks", "log", "stone");
@@ -310,15 +318,47 @@ public class Scanner {
         return s.replaceAll("[^\\p{L}\\p{N} '.\\-]", " ").replaceAll("\\s+", " ").trim();
     }
 
-    /** Ignoré = dans la blacklist, sauf s'il est aussi dans la whitelist (qui l'emporte). */
-    static boolean ignored(Parsed p) {
-        return matches(Config.BLACKLIST.get(), p) && !matches(Config.WHITELIST.get(), p);
+    /** Dans la whitelist (nom, id, seuil d'argent) ou posé sur un bloc de la whitelist des supports. */
+    static boolean whitelisted(Parsed p) {
+        return matches("whitelist", Config.WHITELIST.get(), p) || supportMatches(p);
     }
 
-    private static boolean matches(List<? extends String> entries, Parsed p) {
+    private static boolean supportMatches(Parsed p) {
+        if (p.support == null || p.support.isEmpty()) return false;
+        for (String raw : Config.SUPPORT_WHITELIST.get()) {
+            String e = raw.trim();
+            if (e.isEmpty() || Toggles.isDisabled("support", e)) continue;
+            for (String id : p.support) if (sameName(id, e)) return true;
+        }
+        return false;
+    }
+
+    /** Les 3 premiers blocs non vides sous cette position, du haut vers le bas (ex : red_carpet, black_wool). */
+    private static List<String> blocksUnder(ClientLevel level, double x, double y, double z) {
+        List<String> out = new ArrayList<>();
+        try {
+            int bx = Mth.floor(x), bz = Mth.floor(z), top = Mth.floor(y);
+            for (int by = top; by >= top - 10 && out.size() < 3; by--) {
+                BlockState st = level.getBlockState(new BlockPos(bx, by, bz));
+                if (st.isAir()) continue;
+                String id = String.valueOf(BuiltInRegistries.BLOCK.getKey(st.getBlock()));
+                out.add(id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id);
+            }
+        } catch (Throwable ignored) {
+            // chunk non chargé ou API différente : pas de support détecté
+        }
+        return out;
+    }
+
+    /** Ignoré = dans la blacklist, sauf s'il est aussi dans la whitelist (qui l'emporte). */
+    static boolean ignored(Parsed p) {
+        return matches("blacklist", Config.BLACKLIST.get(), p) && !whitelisted(p);
+    }
+
+    private static boolean matches(String listName, List<? extends String> entries, Parsed p) {
         for (String raw : entries) {
             String e = raw.trim();
-            if (e.isEmpty()) continue;
+            if (e.isEmpty() || Toggles.isDisabled(listName, e)) continue; // désactivée dans le menu
             int i = e.indexOf(':');
             boolean plainId = e.regionMatches(true, 0, "minecraft:", 0, 10); // "minecraft:black_wool" = entrée simple
             if (i > 0 && !plainId) {

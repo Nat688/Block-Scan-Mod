@@ -33,5 +33,12 @@
   "blockscan.configuration.playerHoloMinBehind": "Players: hologram min distance behind",
   "blockscan.configuration.playerHoloMaxBehind": "Players: hologram max distance behind",
   "blockscan.configuration.playerHoloWidth": "Players: hologram zone width",
-  "blockscan.configuration.playerHoloPattern": "Players: count reading pattern"
+  "blockscan.configuration.playerHoloPattern": "Players: count reading pattern",
+  "blockscan.toggle.on": "ON",
+  "blockscan.toggle.off": "OFF",
+  "blockscan.configuration.toggle.whitelist": "Whitelist: %s",
+  "blockscan.configuration.toggle.support": "Support: %s",
+  "blockscan.configuration.toggle.tooltip": "ON = entry is used, OFF = ignored without being removed.",
+  "blockscan.configuration.supportWhitelist": "Filter: support-block whitelist",
+  "blockscan.configuration.imageNameOverrides": "Discord: image name overrides"
 }

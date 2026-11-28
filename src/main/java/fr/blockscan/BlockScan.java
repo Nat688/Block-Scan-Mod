@@ -25,6 +25,7 @@ public class BlockScan {
         container.registerConfig(ModConfig.Type.CLIENT, Config.SPEC);
         // Menu de réglages : accessible aussi via Mods > BlockScan > Config
         container.registerExtensionPoint(IConfigScreenFactory.class, (c, parent) -> menu(parent));
+        Toggles.init();
         Discord.start();
         Recap.init();
     }

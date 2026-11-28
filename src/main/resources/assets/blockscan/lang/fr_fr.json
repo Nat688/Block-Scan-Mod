@@ -55,5 +55,14 @@
   "blockscan.configuration.playerHoloWidth": "Joueurs : hologramme, largeur de la zone",
   "blockscan.configuration.playerHoloWidth.tooltip": "Largeur de la zone derrière toi, de gauche à droite (en blocs).",
   "blockscan.configuration.playerHoloPattern": "Joueurs : motif de lecture du nombre",
-  "blockscan.configuration.playerHoloPattern.tooltip": "Expression régulière dont le 1er groupe est le nombre. Défaut : lit 11 dans 11/100. Pour Players: 11 écris (\\\\d+)."
+  "blockscan.configuration.playerHoloPattern.tooltip": "Expression régulière dont le 1er groupe est le nombre. Défaut : lit 11 dans 11/100. Pour Players: 11 écris (\\\\d+).",
+  "blockscan.toggle.on": "ON",
+  "blockscan.toggle.off": "OFF",
+  "blockscan.configuration.toggle.whitelist": "Whitelist : %s",
+  "blockscan.configuration.toggle.support": "Support : %s",
+  "blockscan.configuration.toggle.tooltip": "ON = l'entrée est utilisée, OFF = ignorée sans être supprimée.",
+  "blockscan.configuration.supportWhitelist": "Filtre : whitelist des blocs support",
+  "blockscan.configuration.supportWhitelist.tooltip": "Blocs du monde SOUS le bloc détecté (ex : black_wool). Un bloc posé dessus est whitelisté. Ids de blocs.",
+  "blockscan.configuration.imageNameOverrides": "Discord : corriger le nom de l'image",
+  "blockscan.configuration.imageNameOverrides.tooltip": "Format Nom du bloc=Nom sur le wiki, ex : Diamond Block=Block of Diamond. Les blocs de minerai sont déjà corrigés."
 }

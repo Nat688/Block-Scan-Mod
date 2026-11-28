@@ -33,6 +33,10 @@ Au premier lancement, `config/blockscan-client.toml` est créé :
 - Le mod lit aussi le bloc (entité) sous chaque hologramme : la whitelist/blacklist accepte donc un id comme
   `black_wool` ou `block:black_wool`. Si "ID du bloc détecté" reste à 0 dans le récap, regarde `logs/latest.log`
   (lignes "sous ... : entite ...") pour voir ce que le serveur utilise.
+- `supportWhitelist` : whitelist des blocs SUPPORT, c'est-à-dire les blocs du monde sous le bloc détecté (ex : `black_wool`,
+  `black_concrete_powder`). Le diagnostic du récap liste les "Blocs support vus" pour trouver les bons ids.
+- Dans le menu, en bas de la liste, chaque entrée des deux whitelists a un bouton **ON / OFF** (sans la supprimer).
+- `imageNameOverrides` : corrige le nom d'image du wiki (`Diamond Block=Block of Diamond`) ; les blocs de minerai sont déjà corrigés.
 - `ignoreTexts` : mots qui font ignorer tout un texte (leaderboard : "Top", "Leaderboard"...).
 - `variants` : variantes reconnues (Golden, Diamond, Rainbow). Un bloc sans variante est "Base".
 - `blacklist` : blocs à ignorer, à modifier à la main. Tout le reste est envoyé.

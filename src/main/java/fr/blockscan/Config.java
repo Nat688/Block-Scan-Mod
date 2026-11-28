@@ -19,6 +19,12 @@ public class Config {
                     "Laisse vide pour ne pas mettre d'image.")
             .define("imageUrlTemplate", "https://minecraft.wiki/w/Special:FilePath/Invicon_{name_title}.png");
 
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> IMAGE_OVERRIDES = B
+            .comment("Corrige le nom utilisé pour l'image quand le wiki l'appelle autrement.",
+                    "Format \"Nom du bloc=Nom sur le wiki\", ex : \"Diamond Block=Block of Diamond\".",
+                    "Les blocs de minerai (Diamond/Gold/Emerald/Iron/Netherite/Amethyst... Block) sont déjà corrigés automatiquement.")
+            .defineListAllowEmpty("imageNameOverrides", List.of(), () -> "", o -> o instanceof String);
+
     public static final ModConfigSpec.BooleanValue PING_BLOCKS = B
             .comment("Ajoute @everyone aux messages de nouveaux blocs.")
             .define("pingEveryoneOnBlocks", true);
@@ -71,6 +77,12 @@ public class Config {
                     "Un nom ou un id de bloc marche aussi : \"black_wool\" (ou \"block:black_wool\" pour n'accepter que l'id).",
                     "Seuils d'argent (K, M, B, T, Q) : \"$:500K\" = revenu d'au moins 500K/s, \"price:1M\" = prix d'au moins 1M.")
             .defineListAllowEmpty("whitelist", List.of(), () -> "", o -> o instanceof String);
+
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> SUPPORT_WHITELIST = B
+            .comment("Whitelist des blocs SUPPORT : les blocs du monde sous le bloc détecté (là où il se trouve, comme la laine ou le",
+                    "béton sous le tapis). Un bloc posé sur l'un de ces blocs est traité comme whitelisté (envoyé même s'il est blacklisté,",
+                    "et ping selon pingEveryoneOnWhitelist). Ids de blocs, ex : black_wool. Le mod regarde les 3 premiers blocs sous lui.")
+            .defineListAllowEmpty("supportWhitelist", List.of("black_wool", "black_concrete_powder"), () -> "", o -> o instanceof String);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> IGNORE_TEXTS = B
             .comment("Textes à ignorer complètement (leaderboards, panneaux...) : tout groupe de texte qui contient",

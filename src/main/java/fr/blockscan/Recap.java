@@ -47,6 +47,7 @@ public final class Recap {
     private static String winSample = null;
     private static int winMaxUnrec = 0;
     private static int winMaxWithId = 0, winMaxIdTotal = 0;
+    private static final Map<String, Integer> winSupports = new LinkedHashMap<>();
     private static final java.util.Set<String> winUnrec = new java.util.LinkedHashSet<>();
     private static int lastPlayers = -1;
     private static String lastHoloSample = null;
@@ -83,6 +84,7 @@ public final class Recap {
 
     static void record(Scanner.Parsed p) {
         synchronized (LOCK) {
+            countSupports(p);
             String r = p.rarity().trim();
             String today = LocalDate.now().toString();
             hourRarity.merge(r, 1, Integer::sum);
@@ -101,6 +103,12 @@ public final class Recap {
             winMaxUnrec = Math.max(winMaxUnrec, n);
             for (String s : samples) if (winUnrec.size() < 3) winUnrec.add(s);
         }
+    }
+
+    /** Compte les blocs support vus sous les blocs (appelé sous LOCK) : sert à trouver les bons ids pour la whitelist. */
+    private static void countSupports(Scanner.Parsed p) {
+        if (p.support() == null) return;
+        for (String sid : p.support()) winSupports.merge(sid, 1, Integer::sum);
     }
 
     /** Remet à zéro toutes les statistiques de blocs (bouton du menu) : historique, luck, probabilités, compteurs. */
@@ -156,6 +164,7 @@ public final class Recap {
     static void recordBlacklisted(Scanner.Parsed p) {
         synchronized (LOCK) {
             winBlacklistedTotal++;
+            countSupports(p);
             winBlacklisted.merge(p.fullName(), 1, Integer::sum);
             data.allRarity.computeIfAbsent(LocalDate.now().toString(), k -> new TreeMap<>()).merge(p.rarity().trim(), 1, Integer::sum);
         }
@@ -231,6 +240,7 @@ public final class Recap {
             winMaxUnrec = 0;
             winMaxWithId = 0;
             winMaxIdTotal = 0;
+            winSupports.clear();
             winUnrec.clear();
         }
         post(msg);
@@ -243,6 +253,12 @@ public final class Recap {
                 .append(", blocs reconnus (max) ").append(winMaxBlocks)
                 .append(" dont ").append(winMaxInCorridor).append(" dans le couloir\n");
         d.append("ID du bloc détecté (max sur un scan) : ").append(winMaxWithId).append("/").append(winMaxIdTotal).append("\n");
+        if (!winSupports.isEmpty()) {
+            java.util.List<Map.Entry<String, Integer>> sup = new java.util.ArrayList<>(winSupports.entrySet());
+            sup.sort((a, b) -> b.getValue() - a.getValue());
+            d.append("Blocs support vus : ").append(String.join(", ", sup.stream().limit(8)
+                    .map(e -> e.getKey() + " x" + e.getValue()).toList())).append("\n");
+        }
         d.append("Blacklist (vus mais non envoyés) : ").append(winBlacklistedTotal);
         if (!winBlacklisted.isEmpty()) {
             java.util.List<Map.Entry<String, Integer>> sorted = new java.util.ArrayList<>(winBlacklisted.entrySet());

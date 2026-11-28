@@ -158,17 +158,54 @@ final class Discord {
         };
     }
 
+    private static final java.util.Set<String> MINERAL_BLOCKS = java.util.Set.of(
+            "iron", "gold", "diamond", "emerald", "netherite", "copper", "amethyst", "lapis", "redstone", "coal",
+            "quartz", "raw iron", "raw gold", "raw copper", "resin");
+
+    /** Sur le wiki, "Diamond Block" s'appelle "Block of Diamond" : on corrige le nom pour trouver l'icône. */
+    private static String wikiName(String clean) {
+        String key = clean.toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
+        for (String raw : Config.IMAGE_OVERRIDES.get()) {
+            int eq = raw.indexOf('=');
+            if (eq <= 0) continue;
+            if (raw.substring(0, eq).toLowerCase(Locale.ROOT).replaceAll("[_\\s]+", "").equals(key)) {
+                String v = raw.substring(eq + 1).trim();
+                if (!v.isEmpty()) return v;
+            }
+        }
+        String lower = clean.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(" block")) {
+            String mat = lower.substring(0, lower.length() - " block".length()).trim();
+            if (MINERAL_BLOCKS.contains(mat)) {
+                return "Block of " + (mat.equals("lapis") ? "Lapis Lazuli" : titleCase(mat));
+            }
+        }
+        return clean;
+    }
+
+    private static String titleCase(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (String w : s.split("\\s+")) {
+            if (w.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1).toLowerCase(Locale.ROOT));
+        }
+        return sb.toString();
+    }
+
     private static String imageUrl(String baseName) {
         String tpl = Config.IMAGE_TEMPLATE.get();
         if (tpl == null || tpl.isBlank()) return null;
         String clean = baseName.replace('_', ' ').replaceAll("[^A-Za-z0-9 ]", "").trim();
         if (clean.isEmpty()) return null;
         StringBuilder title = new StringBuilder();
-        for (String w : clean.split("\\s+")) {
+        for (String w : wikiName(clean).split("\\s+")) {
+            if (w.isEmpty()) continue;
             if (title.length() > 0) title.append('_');
-            title.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1).toLowerCase(Locale.ROOT));
+            if (w.equalsIgnoreCase("of")) title.append("of"); // "Block_of_Diamond"
+            else title.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1).toLowerCase(Locale.ROOT));
         }
-        String id = title.toString().toLowerCase(Locale.ROOT);
+        String id = clean.toLowerCase(Locale.ROOT).replaceAll("\\s+", "_");
         return tpl.replace("{name_title}", title).replace("{id}", id);
     }
 
