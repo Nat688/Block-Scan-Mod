@@ -7,15 +7,17 @@ final class Groups {
     private Groups() {}
 
     static final Set<String> BLOCKS = Set.of(
-            "blacklist", "whitelist", "supportBlocks", "supportOverridesBlacklist", "variants", "ignoreTexts",
-            "minDistance", "maxDistance", "corridorWidth", "supportAbove", "supportBelow");
+            "blacklist", "whitelist", "supportBlocks", "supportBlacklist", "blacklistOverridesWhitelist",
+            "variants", "ignoreTexts", "minDistance", "maxDistance", "corridorWidth",
+            "supportSearchUp", "supportSearchDown");
 
     static final Set<String> DISCORD = Set.of(
             "discordWebhook", "pingTarget", "pingEveryoneOnBlocks", "pingEveryoneOnWhitelist", "pingEveryoneOnPlayers",
-            "imageUrlTemplate", "imageNameOverrides");
+            "pingEveryoneOnRecaps", "imageUrlTemplate", "imageNameOverrides");
 
     static final Set<String> NOTIFS = Set.of(
             "playerAlertThreshold", "playerThresholdAuto", "playerAlertMode", "playerHoloMinBehind", "playerHoloMaxBehind",
             "playerHoloWidth", "playerGoalPattern", "playerReachedPattern",
-            "recapEveryMinutes", "recapOnClose", "recapOnOpen", "recapDiagnostics");
+            "recapEveryMinutes", "recapOnClose", "recapOnOpen",
+            "recapStats", "recapProbabilities", "recapLuck", "recapDiagnostics");
 }

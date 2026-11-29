@@ -9,8 +9,9 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 
 /**
- * Nombre de joueurs : alerte Discord quand le seuil est franchi, et lecture de l'objectif affiché sur l'hologramme
- * "Playercount Goal" (Goal: 11 Players / Time Remaining: ...) pour régler le seuil automatiquement.
+ * Objectif de joueurs : alerte Discord quand le nombre de joueurs (liste du tab) atteint l'objectif.
+ * L'objectif se règle à la main, avec F9 (lecture ponctuelle), ou automatiquement (playerThresholdAuto) d'après
+ * l'hologramme "Playercount Goal" (Goal: 11 Players / Time Remaining: ...) situé derrière toi.
  */
 final class Players {
     private Players() {}
@@ -33,14 +34,14 @@ final class Players {
 
     // ------------------------------------------------------------------ touches
 
-    /** Active / désactive l'alerte joueurs (touche modifiable dans Contrôles). */
+    /** F6 : active / désactive l'alerte joueurs. */
     static void toggle(Minecraft mc) {
         enabled = !enabled;
         wasAbove = null;
         mc.gui.hud.getChat().addClientSystemMessage(Component.translatable(enabled ? "blockscan.players.on" : "blockscan.players.off"));
     }
 
-    /** Active / désactive la mise à jour automatique du seuil depuis l'hologramme (réglage playerThresholdAuto). */
+    /** F7 : active / désactive la mise à jour automatique de l'objectif depuis l'hologramme (réglage playerThresholdAuto). */
     static void toggleAuto(Minecraft mc) {
         boolean now = !Config.PLAYER_AUTO.getAsBoolean();
         try {
@@ -49,10 +50,10 @@ final class Players {
         } catch (Throwable t) {
             BlockScan.LOGGER.warn("[BlockScan] impossible de changer playerThresholdAuto : {}", t.toString());
         }
-        chat(mc, "[BlockScan] Seuil joueurs automatique : " + (now ? "ON" : "OFF"));
+        chat(mc, "[BlockScan] Objectif joueurs automatique : " + (now ? "ON" : "OFF"));
     }
 
-    /** F9 : lit l'objectif sur l'hologramme derrière toi et met le seuil à jour tout de suite. */
+    /** F9 : lit l'objectif sur l'hologramme derrière toi et met l'objectif de joueurs à jour tout de suite. */
     static void syncGoalNow(Minecraft mc) {
         String result = applyGoal(zoneTexts);
         chat(mc, result != null ? "[BlockScan] " + result : "[BlockScan] Aucun hologramme d'objectif trouvé derrière toi.");
@@ -60,9 +61,15 @@ final class Players {
 
     // ------------------------------------------------------------------ hologramme d'objectif
 
+    /** Seuls les textes de l'hologramme d'objectif sont pris en compte derrière toi : tout le reste est ignoré. */
+    static boolean looksLikeGoal(String text) {
+        return MARKER.matcher(text).find();
+    }
+
+    /** Textes de l'hologramme d'objectif lus derrière toi à chaque scan. */
     static void setZoneTexts(List<String> texts) { zoneTexts = texts; }
 
-    /** Appelé à chaque scan : si le seuil automatique est activé, on suit l'hologramme. */
+    /** Appelé à chaque scan : si l'objectif automatique est activé, on suit l'hologramme. */
     static void autoGoal() {
         if (Config.PLAYER_AUTO.getAsBoolean()) applyGoal(zoneTexts);
     }
@@ -93,7 +100,7 @@ final class Players {
         try { return Pattern.compile(src); } catch (Exception e) { return fallback; }
     }
 
-    /** Met le seuil à jour d'après l'hologramme. Renvoie une description, ou null si aucun hologramme d'objectif. */
+    /** Met l'objectif à jour d'après l'hologramme. Renvoie une description, ou null si aucun hologramme d'objectif. */
     static String applyGoal(List<String> texts) {
         Pattern goal = compile(Config.PLAYER_GOAL_PATTERN.get(), DEFAULT_GOAL);
         Pattern reached = compile(Config.PLAYER_REACHED_PATTERN.get(), DEFAULT_REACHED);
@@ -108,17 +115,17 @@ final class Players {
 
     private static String setThreshold(int n, String why) {
         int current = Config.PLAYER_THRESHOLD.getAsInt();
-        if (current == n) return "Seuil joueurs déjà à " + n + " (" + why + ")";
+        if (current == n) return "Objectif de joueurs déjà à " + n + " (" + why + ")";
         try {
             Config.PLAYER_THRESHOLD.set(n);
             Config.PLAYER_THRESHOLD.save();
-            wasAbove = null; // nouveau seuil : on repart de la situation actuelle, sans fausse alerte
-            Recap.setAutoNote("seuil " + n + " (" + why + ")");
-            BlockScan.LOGGER.info("[BlockScan] seuil joueurs : {} -> {} ({})", current, n, why);
-            return "Seuil joueurs mis à " + n + " (" + why + ")";
+            wasAbove = null; // nouvel objectif : on repart de la situation actuelle, sans fausse alerte
+            Recap.setAutoNote("objectif " + n + " (" + why + ")");
+            BlockScan.LOGGER.info("[BlockScan] objectif de joueurs : {} -> {} ({})", current, n, why);
+            return "Objectif de joueurs mis à " + n + " (" + why + ")";
         } catch (Throwable t) {
-            BlockScan.LOGGER.warn("[BlockScan] impossible de changer le seuil joueurs : {}", t.toString());
-            return "Impossible de changer le seuil : " + t.getMessage();
+            BlockScan.LOGGER.warn("[BlockScan] impossible de changer l'objectif de joueurs : {}", t.toString());
+            return "Impossible de changer l'objectif : " + t.getMessage();
         }
     }
 
@@ -144,11 +151,9 @@ final class Players {
             boolean up = mode.equals("up") || mode.equals("both");
             boolean down = mode.equals("down") || mode.equals("both");
             if (above && up) {
-                Discord.sendAsync(Discord.ping("Steal A Block : **" + n + "** joueurs en ligne (seuil " + threshold + " atteint).",
-                        Config.PING_PLAYERS.getAsBoolean()));
+                Discord.sendAsync(Discord.ping("Playercount GOAL has been reached!", Config.PING_PLAYERS.getAsBoolean()));
             } else if (!above && down) {
-                Discord.sendAsync(Discord.ping("Steal A Block : **" + n + "** joueurs en ligne (repassé sous le seuil de " + threshold + ").",
-                        Config.PING_PLAYERS.getAsBoolean()));
+                Discord.sendAsync(Discord.ping("Playercount GOAL lost (" + n + " players, goal " + threshold + ").", Config.PING_PLAYERS.getAsBoolean()));
             }
         }
         wasAbove = above;

@@ -133,7 +133,9 @@ public class Scanner {
             }
             // Blocs du monde sous le bloc (le support : laine, béton...) : depuis l'entité si on l'a, sinon depuis le texte
             double sx = be != null ? be.x : bp.x, sy = be != null ? be.y : bp.y, sz = be != null ? be.z : bp.z;
-            bp = bp.withSupport(blocksUnder(level, sx, sy, sz));
+            List<String> sup = blocksUnder(level, sx, sy, sz);          // sous l'entité du bloc, sinon...
+            if (sup.isEmpty() && be != null) sup = blocksUnder(level, bp.x, bp.y, bp.z); // ...sous le texte
+            bp = bp.withSupport(sup); // le 1er élément est le bloc support (sur lequel il est posé)
             blocks.set(i, bp);
             if (dump) logEntitiesUnder(bp, ents);
         }
@@ -168,7 +170,8 @@ public class Scanner {
             Decision dec = decide(p);
             if (!dec.send()) {
                 SEEN_BLACK.add(key);
-                Recap.recordBlacklisted(p); // vu, compté dans le diagnostic, mais jamais envoyé
+                if (dec.bySupport()) Recap.recordSupportBlocked(p, dec.reason()); // refusé à cause du bloc support
+                else Recap.recordBlacklisted(p); // vu, compté dans le diagnostic, mais jamais envoyé
                 continue;
             }
             if (dec.rescued()) Recap.recordRescued(dec.rescueBy()); // la blacklist le voulait, une whitelist l'a sauvé : on le note
@@ -325,19 +328,43 @@ public class Scanner {
         return s.replaceAll("[^\\p{L}\\p{N} '.\\-]", " ").replaceAll("\\s+", " ").trim();
     }
 
-    private static String supportMatch(Parsed p) {
-        if (p.support == null || p.support.isEmpty()) return null;
-        for (String raw : Config.SUPPORT_BLOCKS.get()) {
+    /** Entrées activées d'une liste (celles mises sur OFF avec le bouton du menu sont ignorées). */
+    private static List<String> enabledEntries(String listName, List<? extends String> entries) {
+        List<String> out = new ArrayList<>();
+        for (String raw : entries) {
             String e = raw.trim();
-            if (e.isEmpty() || Toggles.isDisabled("support", e)) continue;
-            for (String id : p.support) if (sameName(id, e)) return e;
+            if (!e.isEmpty() && !Toggles.isDisabled(listName, e)) out.add(e);
         }
-        return null;
+        return out;
+    }
+
+    /** Le bloc sur lequel il est posé (le premier bloc non vide sous lui), ou null si on n'en a pas trouvé. */
+    private static String immediateSupport(Parsed p) {
+        return p.support == null || p.support.isEmpty() ? null : p.support.get(0);
+    }
+
+    /**
+     * Filtres sur le bloc support. null = le bloc passe, sinon la raison du refus :
+     * - blacklist support : posé sur l'un de ces blocs -> aucune notification ;
+     * - blocs support (si la liste n'est pas vide) : il faut être posé sur l'un d'eux, sinon rien.
+     */
+    private static String supportBlockedBy(Parsed p) {
+        String on = immediateSupport(p);
+        if (on != null) {
+            for (String d : enabledEntries("supportBlacklist", Config.SUPPORT_BLACKLIST.get())) {
+                if (sameName(on, d)) return "Posé sur un bloc de la blacklist support (" + d + ")";
+            }
+        }
+        List<String> allow = enabledEntries("support", Config.SUPPORT_BLOCKS.get());
+        if (allow.isEmpty()) return null;
+        if (on == null) return "Aucun bloc support trouvé (la liste des blocs support n'est pas vide)";
+        for (String a : allow) if (sameName(on, a)) return null;
+        return "Pas posé sur un bloc support de la liste (posé sur " + on + ")";
     }
 
     /**
      * Les blocs du monde dans la colonne du bloc, de supportAbove au-dessus à supportBelow en dessous
-     * (sans doublons, du haut vers le bas) : ex. red_carpet, black_wool.
+     * (sans doublons, du haut vers le bas). Le 1er est le bloc support : le premier bloc non vide sous le bloc scanné.
      */
     private static List<String> blocksUnder(ClientLevel level, double x, double y, double z) {
         List<String> out = new ArrayList<>();
@@ -358,26 +385,32 @@ public class Scanner {
     }
 
     /** Décision pour un bloc : envoyé ou non, avec ping ou non, et la raison (affichée dans le message Discord). */
-    record Decision(boolean send, boolean ping, String reason, boolean rescued, String rescueBy) {}
+    record Decision(boolean send, boolean ping, String reason, boolean rescued, String rescueBy, boolean bySupport) {}
 
     /**
-     * Règles : blacklist = bloqué, SAUF si la whitelist le contourne (nom, id, seuil d'argent), ou si supportOverridesBlacklist
-     * est activé et qu'il est posé sur un bloc de supportWhitelist. Whitelist ou support = ping selon pingEveryoneOnWhitelist.
+     * Règles :
+     * 1) Blacklist / whitelist : un bloc blacklisté est bloqué, SAUF si la whitelist le contourne (nom, id, seuil d'argent).
+     *    La priorité s'inverse avec blacklistOverridesWhitelist (ON = la blacklist l'emporte).
+     * 2) Filtres de bloc support (en plus) : blacklist support, et liste des blocs support si elle n'est pas vide.
+     * Un bloc de la whitelist ping selon pingEveryoneOnWhitelist.
      */
     static Decision decide(Parsed p) {
         String wlEntry = matchingEntry("whitelist", Config.WHITELIST.get(), p);
-        String supEntry = supportMatch(p);
-        String wlBy = wlEntry != null ? "whitelist:" + wlEntry : null;
-        String supBy = supEntry != null ? "support:" + supEntry : null;
         boolean blacklisted = matches("blacklist", Config.BLACKLIST.get(), p);
-        String rescueBy = wlBy != null ? wlBy : (Config.SUPPORT_OVERRIDES.getAsBoolean() ? supBy : null);
-        if (blacklisted && rescueBy == null) return new Decision(false, false, "Blacklist", false, null);
-        boolean ping = wlBy != null || supBy != null;
-        String reason = blacklisted ? "Blacklist contournée par " + (wlEntry != null ? "la whitelist (" + wlEntry + ")" : "le bloc support (" + supEntry + ")")
-                : wlBy != null ? "Whitelist (" + wlEntry + ")"
-                : supBy != null ? "Bloc support (" + supEntry + ")"
-                : "Nouveau bloc (pas dans la blacklist)";
-        return new Decision(true, ping, reason, blacklisted, rescueBy);
+        boolean blacklistWins = Config.BLACKLIST_WINS.getAsBoolean();
+        if (blacklisted && (wlEntry == null || blacklistWins)) {
+            return new Decision(false, false, "Blacklist", false, null, false);
+        }
+        String refused = supportBlockedBy(p);
+        if (refused != null) return new Decision(false, false, refused, false, null, true);
+
+        boolean rescued = blacklisted; // ici : blacklisté, mais la whitelist l'emporte
+        String on = immediateSupport(p);
+        String reason = rescued ? "Blacklist contournée par la whitelist (" + wlEntry + ")"
+                : wlEntry != null ? "Whitelist (" + wlEntry + ")"
+                : "Nouveau bloc";
+        if (on != null && !enabledEntries("support", Config.SUPPORT_BLOCKS.get()).isEmpty()) reason += " — posé sur " + on;
+        return new Decision(true, wlEntry != null, reason, rescued, rescued ? "whitelist:" + wlEntry : null, false);
     }
 
     static boolean ignored(Parsed p) {
@@ -491,7 +524,7 @@ public class Scanner {
 
     /**
      * Lit les textes situés entre minBehind et maxBehind blocs derrière toi (l'hologramme "Playercount Goal") :
-     * ils servent à l'objectif automatique et à la touche F9.
+     * ils servent à la touche F9 et à l'objectif automatique.
      */
     private static void readPlayersHologram(List<List<Line>> groups, double px, double pz,
                                             double fx, double fz, double rx, double rz) {
@@ -510,7 +543,7 @@ public class Scanner {
                 if (sb.length() > 0) sb.append(" / ");
                 sb.append(l.text);
             }
-            texts.add(sb.toString());
+            if (Players.looksLikeGoal(sb.toString())) texts.add(sb.toString()); // UNIQUEMENT l'hologramme d'objectif
         }
         Players.setZoneTexts(texts);
 
@@ -521,8 +554,7 @@ public class Scanner {
             if (sample.length() > 260) sample = sample.substring(0, 260);
         }
         Recap.setHoloSample(sample);
-
-        Players.autoGoal(); // seuil automatique (si activé)
+        Players.autoGoal(); // objectif automatique (si activé)
     }
 
     /** Un groupe d'au moins 2 lignes avec un "$" : ça ressemble à un bloc (ça exclut les prix isolés des socles). */

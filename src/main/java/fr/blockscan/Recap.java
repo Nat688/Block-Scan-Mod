@@ -49,9 +49,11 @@ public final class Recap {
     private static int winMaxWithId = 0, winMaxIdTotal = 0;
     private static final Map<String, Integer> winSupports = new LinkedHashMap<>();
     private static final Map<String, Integer> winRescued = new LinkedHashMap<>();
+    private static final Map<String, Integer> winSupportBlocked = new LinkedHashMap<>();
     private static final java.util.Set<String> winUnrec = new java.util.LinkedHashSet<>();
     private static int lastPlayers = -1;
     private static String lastHoloSample = null;
+    private static boolean recapPinged = false; // un seul ping par série de récaps
     private static String autoNote = null;
 
     static void init() {
@@ -107,6 +109,15 @@ public final class Recap {
         }
     }
 
+    /** Bloc refusé à cause de son bloc support (liste de supports ou blacklist support). */
+    static void recordSupportBlocked(Scanner.Parsed p, String reason) {
+        synchronized (LOCK) {
+            countSupports(p);
+            winSupportBlocked.merge(reason, 1, Integer::sum);
+            data.allRarity.computeIfAbsent(LocalDate.now().toString(), k -> new TreeMap<>()).merge(p.rarity().trim(), 1, Integer::sum);
+        }
+    }
+
     /** Un bloc de la blacklist a été envoyé quand même à cause de la whitelist (by = quelle entrée). */
     static void recordRescued(String by) {
         synchronized (LOCK) { winRescued.merge(by, 1, Integer::sum); }
@@ -115,7 +126,7 @@ public final class Recap {
     /** Compte les blocs support vus sous les blocs (appelé sous LOCK) : sert à trouver les bons ids pour la whitelist. */
     private static void countSupports(Scanner.Parsed p) {
         if (p.support() == null) return;
-        for (String sid : p.support()) winSupports.merge(sid, 1, Integer::sum);
+        if (!p.support().isEmpty()) winSupports.merge(p.support().get(0), 1, Integer::sum);
     }
 
     /** Remet à zéro toutes les statistiques de blocs (bouton du menu) : historique, luck, probabilités, compteurs. */
@@ -132,6 +143,7 @@ public final class Recap {
             winBlacklisted.clear();
             winBlacklistedTotal = 0;
             winRescued.clear();
+            winSupportBlocked.clear();
         }
         save();
         BlockScan.LOGGER.info("[BlockScan] statistiques remises à zéro.");
@@ -145,7 +157,7 @@ public final class Recap {
         }
     }
 
-    /** Dernier réglage automatique du seuil joueurs (diagnostic). */
+    /** Dernier réglage automatique de l'objectif de joueurs (diagnostic). */
     static void setAutoNote(String s) {
         synchronized (LOCK) { autoNote = s; }
     }
@@ -197,10 +209,12 @@ public final class Recap {
                 lastHourly = now; // récap périodique désactivé : on repart de zéro si on le réactive
             } else if (now - lastHourly >= minutes * 60_000L - 1_000L) {
                 lastHourly = now;
+                recapPinged = false;
                 sendHourly(minutes == 60 ? "Récap de l'heure" : "Récap des " + minutes + " min");
             }
             LocalDate today = LocalDate.now();
             if (!today.equals(lastDay)) {
+                recapPinged = false;
                 sendDaily(lastDay.toString(), false);
                 lastDay = today;
             }
@@ -212,6 +226,7 @@ public final class Recap {
     private static void sendPendingDaily() {
         try {
             if (!Config.RECAP_ON_OPEN.getAsBoolean()) return;
+            recapPinged = false;
             String today = LocalDate.now().toString();
             String latest = null;
             synchronized (LOCK) {
@@ -228,6 +243,7 @@ public final class Recap {
             synchronized (LOCK) { if (sessionTotal == 0) { save(); return; } }
             Discord.flushAll(); // les blocs encore en attente partent toujours
             if (!Config.RECAP_ON_CLOSE.getAsBoolean()) { save(); return; } // gros récaps de fermeture désactivés
+            recapPinged = false;
             sendHourly("Récap de fin de session");
             sendDaily(LocalDate.now().toString(), true);
             sendProbabilities("Probabilités par rareté (cumul, fermeture du jeu)");
@@ -239,15 +255,16 @@ public final class Recap {
     // ---- messages ----
 
     private static void sendHourly(String title) {
-        String msg;
+        java.util.List<String[]> fields = new java.util.ArrayList<>();
+        String description = null;
         synchronized (LOCK) {
-            StringBuilder sb = new StringBuilder("**" + title + "** - Steal A Block\n");
-            sb.append("Blocs vus : ").append(hourTotal).append("\n");
-            if (!hourRarity.isEmpty()) sb.append("Par rareté : ").append(join(hourRarity)).append("\n");
-            if (!hourVariant.isEmpty()) sb.append("Par variante : ").append(join(hourVariant)).append("\n");
-            sb.append("Durée de session : ").append((System.currentTimeMillis() - START) / 60_000L).append(" min");
-            if (Config.RECAP_DIAG.getAsBoolean()) sb.append("\n").append(diagnostic());
-            msg = sb.toString();
+            fields.add(new String[]{"Blocs vus", String.valueOf(hourTotal), "true"});
+            fields.add(new String[]{"Session", (System.currentTimeMillis() - START) / 60_000L + " min", "true"});
+            if (Config.RECAP_STATS.getAsBoolean()) {
+                if (!hourRarity.isEmpty()) fields.add(new String[]{"Par rareté", join(hourRarity), "false"});
+                if (!hourVariant.isEmpty()) fields.add(new String[]{"Par variante", join(hourVariant), "false"});
+            }
+            if (Config.RECAP_DIAG.getAsBoolean()) description = diagnostic();
             hourRarity.clear();
             hourVariant.clear();
             hourTotal = 0;
@@ -259,9 +276,10 @@ public final class Recap {
             winMaxIdTotal = 0;
             winSupports.clear();
             winRescued.clear();
+            winSupportBlocked.clear();
             winUnrec.clear();
         }
-        post(msg);
+        postRecap(title, description, fields);
     }
 
     /** Ce que le mod a vu pendant la fenêtre, et la raison probable quand 0 bloc est compté. Appelé sous LOCK. */
@@ -274,7 +292,7 @@ public final class Recap {
         if (!winSupports.isEmpty()) {
             java.util.List<Map.Entry<String, Integer>> sup = new java.util.ArrayList<>(winSupports.entrySet());
             sup.sort((a, b) -> b.getValue() - a.getValue());
-            d.append("Blocs support vus : ").append(String.join(", ", sup.stream().limit(8)
+            d.append("Blocs support vus (sur lesquels sont posés les blocs) : ").append(String.join(", ", sup.stream().limit(8)
                     .map(e -> e.getKey() + " x" + e.getValue()).toList())).append("\n");
         }
         d.append("Blacklist (vus mais non envoyés) : ").append(winBlacklistedTotal);
@@ -294,6 +312,12 @@ public final class Recap {
             if (shown < sorted.size()) d.append(", +").append(sorted.size() - shown).append(" autres noms");
             d.append(")");
         }
+        if (!winSupportBlocked.isEmpty()) {
+            java.util.List<Map.Entry<String, Integer>> sb2 = new java.util.ArrayList<>(winSupportBlocked.entrySet());
+            sb2.sort((a, b) -> b.getValue() - a.getValue());
+            d.append("\nRefusés à cause du bloc support : ").append(sb2.stream().mapToInt(Map.Entry::getValue).sum()).append(" (")
+                    .append(String.join(", ", sb2.stream().limit(3).map(e -> e.getKey() + " x" + e.getValue()).toList())).append(")");
+        }
         if (!winRescued.isEmpty()) {
             java.util.List<Map.Entry<String, Integer>> resc = new java.util.ArrayList<>(winRescued.entrySet());
             resc.sort((a, b) -> b.getValue() - a.getValue());
@@ -306,14 +330,10 @@ public final class Recap {
             d.append("\nNon reconnus dans le couloir (max sur un scan) : ").append(winMaxUnrec);
             if (!winUnrec.isEmpty()) d.append("\n```").append(String.join("\n", winUnrec)).append("```");
         }
-        if (lastPlayers >= 0) {
-            d.append("\nJoueurs en ligne (").append("liste du tab, toi compris").append(") : ").append(lastPlayers);
-        }
-        d.append("\nSeuil joueurs : ").append(Config.PLAYER_THRESHOLD.getAsInt())
+        if (lastPlayers >= 0) d.append("\nJoueurs en ligne (liste du tab, toi compris) : ").append(lastPlayers);
+        d.append("\nObjectif de joueurs : ").append(Config.PLAYER_THRESHOLD.getAsInt())
                 .append(Config.PLAYER_AUTO.getAsBoolean() ? " (automatique" + (autoNote != null ? ", dernier : " + autoNote : "") + ")" : " (manuel)");
-        if (Config.PLAYER_AUTO.getAsBoolean()) {
-            d.append("\nHologramme joueurs (derrière toi) : ").append(lastHoloSample == null ? "aucun texte trouvé dans la zone" : lastHoloSample);
-        }
+        if (lastHoloSample != null) d.append("\nHologramme joueurs (derrière toi) : ").append(lastHoloSample);
         if (winSample != null && winMaxBlocks == 0) d.append("\nTextes lus (exemples) :\n```").append(winSample).append("```");
         if (hourTotal == 0) {
             d.append("\nPiste : ");
@@ -332,11 +352,13 @@ public final class Recap {
      * comparée à la moyenne des jours précédents.
      */
     private static void sendDaily(String date, boolean partial) {
-        String msg;
+        java.util.List<String[]> fields = new java.util.ArrayList<>();
         synchronized (LOCK) {
             Map<String, Integer> rar = data.days.get(date);
             Map<String, Integer> var = data.variants.get(date);
             if (rar == null || rar.isEmpty()) return;
+            if (!partial) data.lastDailySent = date;
+            if (!Config.RECAP_LUCK.getAsBoolean()) return;
             int total = sum(rar);
             int special = special(var);
             double share = total == 0 ? 0 : 100.0 * special / total;
@@ -347,28 +369,28 @@ public final class Recap {
                 hTotal += sum(e.getValue());
                 hSpecial += special(data.variants.get(e.getKey()));
             }
-            StringBuilder sb = new StringBuilder("**Récap luck " + date + (partial ? " (jusqu'ici)" : "") + "** - Steal A Block\n");
-            sb.append("Blocs vus : ").append(total).append("\n");
-            sb.append("Blocs avec variante (Golden/Diamond/Rainbow) : ").append(special)
-                    .append(" (").append(String.format(Locale.ROOT, "%.1f", share)).append(" %)\n");
+            fields.add(new String[]{"Blocs vus", String.valueOf(total), "true"});
+            fields.add(new String[]{"Avec variante", special + " (" + String.format(Locale.ROOT, "%.1f", share) + " %)", "true"});
             if (hTotal >= 50 && hSpecial > 0) {
                 double baseline = 100.0 * hSpecial / hTotal;
-                sb.append("Moyenne des jours précédents : ").append(String.format(Locale.ROOT, "%.1f", baseline)).append(" %\n");
-                sb.append("Luck : x").append(String.format(Locale.ROOT, "%.2f", share / baseline)).append("\n");
+                fields.add(new String[]{"Moyenne précédente", String.format(Locale.ROOT, "%.1f", baseline) + " %", "true"});
+                fields.add(new String[]{"Luck", "x" + String.format(Locale.ROOT, "%.2f", share / baseline), "true"});
             } else {
-                sb.append("Luck : pas assez d'historique pour comparer (il faut ~50 blocs sur les jours précédents).\n");
+                fields.add(new String[]{"Luck", "pas assez d'historique (il faut ~50 blocs sur les jours précédents)", "false"});
             }
-            sb.append("Par rareté : ").append(join(rar)).append("\n");
-            if (var != null) sb.append("Par variante : ").append(join(var));
-            msg = sb.toString();
-            if (!partial) data.lastDailySent = date;
+            if (Config.RECAP_STATS.getAsBoolean()) {
+                fields.add(new String[]{"Par rareté", join(rar), "false"});
+                if (var != null) fields.add(new String[]{"Par variante", join(var), "false"});
+            }
         }
-        post(msg);
+        postRecap("Luck " + date + (partial ? " (jusqu'ici)" : ""), null, fields);
     }
 
     /** Probabilité observée de chaque rareté sur tout l'historique (tous les blocs vus dans le couloir, blacklist comprise). */
     private static void sendProbabilities(String title) {
-        String msg;
+        if (!Config.RECAP_PROBS.getAsBoolean()) return;
+        java.util.List<String[]> fields = new java.util.ArrayList<>();
+        StringBuilder desc = new StringBuilder();
         synchronized (LOCK) {
             Map<String, Integer> total = new TreeMap<>();
             for (Map<String, Integer> day : data.allRarity.values()) {
@@ -380,16 +402,15 @@ public final class Recap {
             java.util.List<Map.Entry<String, Integer>> sorted = new java.util.ArrayList<>(total.entrySet());
             sorted.sort((a, b) -> b.getValue() - a.getValue());
 
-            StringBuilder sb = new StringBuilder("**" + title + "** - Steal A Block\n");
-            sb.append("Blocs vus au total : ").append(all).append(" (sur ").append(data.allRarity.size()).append(" jour(s))\n");
+            fields.add(new String[]{"Blocs vus au total", String.valueOf(all), "true"});
+            fields.add(new String[]{"Jours", String.valueOf(data.allRarity.size()), "true"});
             for (Map.Entry<String, Integer> e : sorted) {
-                sb.append("- ").append(e.getKey()).append(" : ").append(e.getValue()).append(" (")
+                desc.append("**").append(e.getKey()).append("** : ").append(e.getValue()).append(" (")
                         .append(String.format(Locale.ROOT, "%.2f", 100.0 * e.getValue() / all)).append(" %)\n");
             }
-            if (all < 200) sb.append("*Peu de données : ces pourcentages ne sont pas encore fiables.*");
-            msg = sb.toString();
+            if (all < 200) desc.append("*Peu de données : ces pourcentages ne sont pas encore fiables.*");
         }
-        post(msg);
+        postRecap(title, desc.toString(), fields);
     }
 
     private static int sum(Map<String, Integer> m) {
@@ -419,7 +440,10 @@ public final class Recap {
         }
     }
 
-    private static void post(String content) {
-        Discord.sendNow(Discord.text(content));
+    /** Envoie un récap : "<ping> Récap STATS" + embed. Le ping n'est mis qu'une fois par série de récaps. */
+    private static void postRecap(String title, String description, java.util.List<String[]> fields) {
+        boolean mention = Config.PING_RECAPS.getAsBoolean() && !recapPinged;
+        if (mention) recapPinged = true;
+        Discord.sendNow(Discord.recapPayload(title, description, fields, mention));
     }
 }

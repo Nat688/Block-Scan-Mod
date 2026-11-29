@@ -26,6 +26,7 @@ public class Config {
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> WHITELIST = B
             .comment("Exceptions à la blacklist : un bloc qui correspond ici est envoyé même s'il est dans la blacklist.",
+                    "Par défaut la whitelist l'emporte sur la blacklist ; blacklistOverridesWhitelist inverse cette priorité.",
                     "Même format que la blacklist. Exemple : blacklist \"Dirt Block\" + whitelist \"Rainbow:Dirt Block\"",
                     "ignore tous les Dirt Block sauf le Rainbow. Une whitelist vide ne change rien.",
                     "Un nom ou un id de bloc marche aussi : \"black_wool\" (ou \"block:black_wool\" pour n'accepter que l'id).",
@@ -33,15 +34,20 @@ public class Config {
             .defineListAllowEmpty("whitelist", List.of(), () -> "", o -> o instanceof String);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> SUPPORT_BLOCKS = B
-            .comment("Blocs support : les blocs du monde sur lesquels les blocs détectés se trouvent (ce n'est pas une whitelist).",
-                    "Ids de blocs, ex : black_wool. Un bloc posé sur l'un d'eux ping (selon pingEveryoneOnWhitelist).",
-                    "Il ne contourne la blacklist que si supportOverridesBlacklist est activé. Vide par défaut.")
+            .comment("Blocs support : les blocs du monde sur lesquels sont posés les blocs scannés (le premier bloc sous eux).",
+                    "Ids de blocs, ex : black_wool. Si cette liste N'EST PAS vide, un bloc n'est notifié que s'il est posé sur l'un",
+                    "d'eux ; sinon rien n'est envoyé. Liste vide = pas de filtre.")
             .defineListAllowEmpty("supportBlocks", List.of(), () -> "", o -> o instanceof String);
 
-    public static final ModConfigSpec.BooleanValue SUPPORT_OVERRIDES = B
-            .comment("true = un bloc posé sur un bloc support est envoyé même s'il est blacklisté.",
-                    "ATTENTION : si tous les blocs glissent sur ce matériau, la blacklist ne filtre plus rien. false par défaut.")
-            .define("supportOverridesBlacklist", false);
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> SUPPORT_BLACKLIST = B
+            .comment("Blacklist des blocs support : si le bloc scanné est posé sur l'un de ces blocs, aucune notification.",
+                    "Ids de blocs, ex : stone. Utilisable seule ou avec la liste des blocs support.")
+            .defineListAllowEmpty("supportBlacklist", List.of(), () -> "", o -> o instanceof String);
+
+    public static final ModConfigSpec.BooleanValue BLACKLIST_WINS = B
+            .comment("Priorité entre blacklist et whitelist pour un bloc qui est dans les deux :",
+                    "false (défaut) = la whitelist l'emporte (le bloc est envoyé) ; true = la blacklist l'emporte (le bloc est bloqué).")
+            .define("blacklistOverridesWhitelist", false);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> VARIANTS = B
             .comment("Variantes reconnues devant le nom du bloc. Sans variante = \"Base\".")
@@ -66,11 +72,11 @@ public class Config {
 
     public static final ModConfigSpec.IntValue SUPPORT_ABOVE = B
             .comment("Support : nombre de blocs regardés AU-DESSUS de la position du bloc détecté (utile si l'entité est posée plus bas que le sol).")
-            .defineInRange("supportAbove", 2, 0, 8);
+            .defineInRange("supportSearchUp", 1, 0, 8);
 
     public static final ModConfigSpec.IntValue SUPPORT_BELOW = B
             .comment("Support : nombre de blocs regardés EN DESSOUS de la position du bloc détecté.")
-            .defineInRange("supportBelow", 6, 1, 16);
+            .defineInRange("supportSearchDown", 8, 1, 16);
 
     // =============================================================== DISCORD
     public static final ModConfigSpec.ConfigValue<String> WEBHOOK = B
@@ -78,9 +84,10 @@ public class Config {
             .define("discordWebhook", "");
 
     public static final ModConfigSpec.ConfigValue<String> PING_TARGET = B
-            .comment("Qui pinguer : \"@everyone\" (défaut), \"@here\", ou un identifiant Discord numérique (ex : 123456789012345678).",
-                    "\"&123...\" pour un rôle. Un simple pseudo ne peut pas être ping par un webhook : il faut son ID numérique",
-                    "(Discord > Paramètres > Avancés > Mode développeur, puis clic droit sur le nom > Copier l'identifiant).")
+            .comment("Qui pinguer. Défaut : \"@everyone\" (aussi \"@here\"). Pour une personne : <@ID_DE_LA_PERSONNE> ; pour un rôle :",
+                    "<@&ID_DU_ROLE>. Tu peux en mettre plusieurs, séparés par des espaces.",
+                    "Pour trouver un ID : Discord > Paramètres > Avancés > active le Mode développeur, puis clic droit sur la personne",
+                    "(ou le rôle dans Paramètres du serveur > Rôles) > Copier l'identifiant. Un simple pseudo ne peut pas être ping.")
             .define("pingTarget", "@everyone");
 
     public static final ModConfigSpec.BooleanValue PING_BLOCKS = B
@@ -88,12 +95,16 @@ public class Config {
             .define("pingEveryoneOnBlocks", true);
 
     public static final ModConfigSpec.BooleanValue PING_WHITELIST = B
-            .comment("Ping la cible sur les blocs qui correspondent à la whitelist ou aux blocs support, même si le ping sur les blocs est coupé.")
+            .comment("Ping la cible sur les blocs qui correspondent à la whitelist, même si le ping sur les blocs est coupé.")
             .define("pingEveryoneOnWhitelist", true);
 
     public static final ModConfigSpec.BooleanValue PING_PLAYERS = B
             .comment("Ping la cible sur les messages d'objectif de joueurs.")
             .define("pingEveryoneOnPlayers", true);
+
+    public static final ModConfigSpec.BooleanValue PING_RECAPS = B
+            .comment("Ping la cible sur les récaps (un seul ping par série de récaps, ex. à la fermeture du jeu). Désactivé par défaut.")
+            .define("pingEveryoneOnRecaps", false);
 
     public static final ModConfigSpec.ConfigValue<String> IMAGE_TEMPLATE = B
             .comment("URL de l'image du bloc dans le message Discord.",
@@ -114,7 +125,7 @@ public class Config {
 
     public static final ModConfigSpec.BooleanValue PLAYER_AUTO = B
             .comment("ON = l'objectif suit automatiquement l'hologramme \"Playercount Goal\" derrière toi (Goal: 11 Players),",
-                    "et passe à 0 quand l'objectif est atteint (REACHED, plus de timer). OFF = tu le règles toi-même.")
+                    "et passe à 0 quand l'objectif est atteint (REACHED, plus de timer). OFF = tu le règles toi-même (ou avec F9).")
             .define("playerThresholdAuto", false);
 
     public static final ModConfigSpec.ConfigValue<String> PLAYER_MODE = B
@@ -155,12 +166,24 @@ public class Config {
             .defineInRange("recapEveryMinutes", 60, 0, 1440);
 
     public static final ModConfigSpec.BooleanValue RECAP_ON_CLOSE = B
-            .comment("ON = à la fermeture du jeu, envoie les gros récaps : fin de session, luck du jour et probabilités par rareté.")
+            .comment("ON = à la fermeture du jeu, envoie les gros récaps (fin de session, luck, probabilités selon les réglages ci-dessous).")
             .define("recapOnClose", true);
 
     public static final ModConfigSpec.BooleanValue RECAP_ON_OPEN = B
             .comment("ON = au lancement du jeu, envoie les probabilités par rareté et la luck de la veille si elle n'a pas été envoyée.")
             .define("recapOnOpen", true);
+
+    public static final ModConfigSpec.BooleanValue RECAP_STATS = B
+            .comment("ON = les récaps contiennent les stats : blocs vus par rareté et par variante.")
+            .define("recapStats", true);
+
+    public static final ModConfigSpec.BooleanValue RECAP_PROBS = B
+            .comment("ON = envoie les probabilités par rareté (cumul), à l'ouverture et à la fermeture du jeu.")
+            .define("recapProbabilities", true);
+
+    public static final ModConfigSpec.BooleanValue RECAP_LUCK = B
+            .comment("ON = envoie la luck du jour (part de blocs avec variante, comparée à la moyenne des jours précédents).")
+            .define("recapLuck", true);
 
     public static final ModConfigSpec.BooleanValue RECAP_DIAG = B
             .comment("Ajoute au récap des infos de diagnostic : textes lus, blocs hors couloir, blocs de la blacklist (non envoyés)...")

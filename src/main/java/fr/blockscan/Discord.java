@@ -24,7 +24,7 @@ final class Discord {
     private Discord() {}
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-    /** label = texte du ping : "**Golden Obsidian** — raison". */
+    /** label = texte du ping : le nom du bloc, ex. "**Golden Obsidian**". */
     private record Pending(JsonObject embed, boolean ping, String label) {}
 
     private static final ConcurrentLinkedQueue<Pending> PENDING = new ConcurrentLinkedQueue<>();
@@ -60,41 +60,51 @@ final class Discord {
         return o;
     }
 
+    private static void addToken(StringBuilder sb, String t) {
+        if (sb.length() > 0) sb.append(' ');
+        sb.append(t);
+    }
+
     /**
-     * Ajoute au message la mention choisie dans pingTarget : "@everyone", "@here", un identifiant d'utilisateur,
-     * "&id" pour un rôle. Un simple pseudo est écrit tel quel mais ne ping personne (Discord veut un identifiant).
+     * Ajoute au message la ou les mentions choisies dans pingTarget, séparées par des espaces :
+     * "@everyone", "@here", <@ID> (personne), <@&ID> (rôle) ou un simple ID. Un simple pseudo est écrit tel quel
+     * mais ne ping personne (Discord veut un identifiant).
      */
     private static void applyMention(JsonObject o, String content) {
         String raw = Config.PING_TARGET.get().trim();
-        String digits = raw.replaceAll("[^0-9]", "");
-        boolean role = raw.startsWith("&") || raw.startsWith("<@&") || raw.startsWith("@&");
-        JsonObject allowed = new JsonObject();
-        JsonArray list = new JsonArray();
-        String text;
-        if (raw.isEmpty() || raw.equalsIgnoreCase("@everyone")) {
-            text = "@everyone";
-            list.add("everyone");
-            allowed.add("parse", list);
-        } else if (raw.equalsIgnoreCase("@here")) {
-            text = "@here";
-            list.add("everyone");
-            allowed.add("parse", list);
-        } else if (digits.length() >= 15) {
-            text = role ? "<@&" + digits + ">" : "<@" + digits + ">";
-            list.add(digits);
-            allowed.add(role ? "roles" : "users", list);
-        } else {
-            text = raw.startsWith("@") ? raw : "@" + raw;
-            allowed.add("parse", list); // aucune mention autorisée : texte simple
+        if (raw.isEmpty()) raw = "@everyone";
+        StringBuilder text = new StringBuilder();
+        JsonArray users = new JsonArray();
+        JsonArray roles = new JsonArray();
+        JsonArray parse = new JsonArray();
+        for (String tok : raw.split("[\\s,;]+")) {
+            if (tok.isEmpty()) continue;
+            String low = tok.toLowerCase(Locale.ROOT);
+            String digits = tok.replaceAll("[^0-9]", "");
+            if (low.equals("@everyone") || low.equals("@here")) {
+                if (parse.size() == 0) parse.add("everyone");
+                addToken(text, tok);
+            } else if (digits.length() >= 15) {
+                boolean role = tok.startsWith("&") || tok.startsWith("<@&") || tok.startsWith("@&");
+                addToken(text, role ? "<@&" + digits + ">" : "<@" + digits + ">");
+                (role ? roles : users).add(digits);
+            } else {
+                addToken(text, tok.startsWith("@") ? tok : "@" + tok); // simple texte : ne ping personne
+            }
         }
-        String body = content == null || content.isBlank() ? text : text + (content.contains("\n") ? "\n" : " ") + content;
+        JsonObject allowed = new JsonObject();
+        allowed.add("parse", parse);
+        if (users.size() > 0) allowed.add("users", users);
+        if (roles.size() > 0) allowed.add("roles", roles);
+        String body = content == null || content.isBlank() ? text.toString()
+                : text + (content.contains("\n") ? "\n" : " ") + content;
         o.addProperty("content", body.length() > 1900 ? body.substring(0, 1900) : body);
         o.add("allowed_mentions", allowed);
     }
 
     static void enqueueBlock(Scanner.Parsed p, boolean whitelisted, String reason) {
         boolean ping = Config.PING_BLOCKS.getAsBoolean() || (whitelisted && Config.PING_WHITELIST.getAsBoolean());
-        PENDING.add(new Pending(blockEmbed(p, reason), ping, "**" + p.fullName() + "** — " + reason));
+        PENDING.add(new Pending(blockEmbed(p, reason), ping, "**" + p.fullName() + "**"));
         while (PENDING.size() > MAX_QUEUE) PENDING.poll(); // sécurité anti-emballement
     }
 
@@ -127,9 +137,37 @@ final class Discord {
         }
         JsonObject o = new JsonObject();
         o.addProperty("username", "BlockScan");
-        if (anyPing) applyMention(o, String.join("\n", labels)); // ping + nom du bloc + raison, visibles dans la notification
+        if (anyPing) applyMention(o, String.join(", ", labels)); // "<ping> <bloc>" + l'embed
         o.add("embeds", embeds);
         sendNow(o);
+    }
+
+    /** Récap : "<ping> Récap STATS" + un embed avec les stats. fields = {nom, valeur, "true"/"false" pour côte à côte}. */
+    static JsonObject recapPayload(String title, String description, java.util.List<String[]> fields, boolean mention) {
+        JsonObject embed = new JsonObject();
+        embed.addProperty("title", title);
+        embed.addProperty("color", 0x3498DB);
+        embed.addProperty("timestamp", Instant.now().toString());
+        if (description != null && !description.isBlank()) {
+            embed.addProperty("description", description.length() > 3800 ? description.substring(0, 3800) : description);
+        }
+        JsonArray arr = new JsonArray();
+        for (String[] f : fields) {
+            String v = f[1] == null || f[1].isBlank() ? "?" : f[1];
+            arr.add(field(f[0], v.length() > 1000 ? v.substring(0, 1000) : v, Boolean.parseBoolean(f[2])));
+        }
+        embed.add("fields", arr);
+        JsonObject footer = new JsonObject();
+        footer.addProperty("text", "Steal A Block");
+        embed.add("footer", footer);
+        JsonArray embeds = new JsonArray();
+        embeds.add(embed);
+        JsonObject o = new JsonObject();
+        o.addProperty("username", "BlockScan");
+        if (mention) applyMention(o, "Récap STATS");
+        else o.addProperty("content", "Récap STATS");
+        o.add("embeds", embeds);
+        return o;
     }
 
     static JsonObject text(String content) {
@@ -151,6 +189,10 @@ final class Discord {
         fields.add(field("Revenu", p.income(), true));
         fields.add(field("Prix", p.price(), true));
         if (p.blockId() != null) fields.add(field("Bloc", p.blockId(), true));
+        if (p.support() != null) {
+            fields.add(field("Posé sur", p.support().isEmpty() ? "aucun bloc trouvé" : p.support().get(0)
+                    + (p.support().size() > 1 ? " (puis " + String.join(", ", p.support().subList(1, Math.min(4, p.support().size()))) + ")" : ""), false));
+        }
         fields.add(field("Raison de l'envoi", reason, false));
         embed.add("fields", fields);
 

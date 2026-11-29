@@ -29,6 +29,7 @@ final class GroupScreen extends ConfigurationScreen.ConfigurationSectionScreen {
         String toggleList = switch (key) {
             case "whitelist" -> "whitelist";
             case "supportBlocks" -> "support";
+            case "supportBlacklist" -> "supportBlacklist";
             case "blacklist" -> "blacklist";
             default -> null;
         };
