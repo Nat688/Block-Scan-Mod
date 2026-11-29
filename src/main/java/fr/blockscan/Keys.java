@@ -1,5 +1,7 @@
 package fr.blockscan;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
@@ -8,39 +10,40 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.util.Lazy;
 
-/** Touches du mod. Toutes modifiables dans Options > Contrôles > BlockScan. */
+/**
+ * Touches du mod. Toutes modifiables dans Options > Contrôles > BlockScan.
+ *
+ * Les codes de touches viennent des constantes du jeu (InputConstants.KEY_*) : Minecraft 26.3 n'utilise plus GLFW,
+ * et un numéro de touche "à la main" peut être invalide et faire planter le jeu (IndexOutOfBounds dans KeyMapping.setAll).
+ * Les identifiants "key.blockscan.*" ont été renommés pour ne pas reprendre d'anciens réglages invalides de options.txt.
+ */
 @EventBusSubscriber(modid = BlockScan.MODID, value = Dist.CLIENT)
 public final class Keys {
     private Keys() {}
-
-    private static final int KEY_B = 66;     // code de la touche B (GLFW_KEY_B)
-    private static final int KEY_F8 = 297;   // code de la touche F8 (GLFW_KEY_F8)
-    private static final int KEY_F9 = 298;   // code de la touche F9 (GLFW_KEY_F9)
-    private static final int KEY_F6 = 295;   // code de la touche F6 (GLFW_KEY_F6)
-    private static final int KEY_F7 = 296;   // code de la touche F7 (GLFW_KEY_F7)
 
     static final KeyMapping.Category CATEGORY =
             new KeyMapping.Category(Identifier.fromNamespaceAndPath(BlockScan.MODID, "main"));
 
     // Créées au moment de l'enregistrement, comme le recommande la doc NeoForge
+    /** B : menu principal. */
     static final Lazy<KeyMapping> OPEN_MENU =
-            Lazy.of(() -> new KeyMapping("key.blockscan.open_menu", KEY_B, CATEGORY));
+            Lazy.of(() -> new KeyMapping("key.blockscan.menu", InputConstants.KEY_B, CATEGORY));
 
-    /** F8 : accès rapide au sous-menu Blocs (B ouvre le menu principal). */
+    /** F8 : accès rapide au sous-menu Blocs. */
     static final Lazy<KeyMapping> OPEN_BLOCKS =
-            Lazy.of(() -> new KeyMapping("key.blockscan.open_blocks", KEY_F8, CATEGORY));
+            Lazy.of(() -> new KeyMapping("key.blockscan.blocks", InputConstants.KEY_F8, CATEGORY));
 
-    /** F9 : lit l'objectif sur l'hologramme derrière toi et met le seuil joueurs à jour tout de suite. */
+    /** F9 : lit l'objectif sur l'hologramme derrière toi et met l'objectif joueurs à jour tout de suite. */
     static final Lazy<KeyMapping> SYNC_GOAL =
-            Lazy.of(() -> new KeyMapping("key.blockscan.sync_goal", KEY_F9, CATEGORY));
+            Lazy.of(() -> new KeyMapping("key.blockscan.goal", InputConstants.KEY_F9, CATEGORY));
 
     /** F7 : active / désactive l'objectif joueurs automatique. */
     static final Lazy<KeyMapping> TOGGLE_AUTO =
-            Lazy.of(() -> new KeyMapping("key.blockscan.toggle_auto", KEY_F7, CATEGORY));
+            Lazy.of(() -> new KeyMapping("key.blockscan.auto", InputConstants.KEY_F7, CATEGORY));
 
     /** F6 : active / désactive l'alerte joueurs. */
     static final Lazy<KeyMapping> TOGGLE_PLAYERS =
-            Lazy.of(() -> new KeyMapping("key.blockscan.toggle_players", KEY_F6, CATEGORY));
+            Lazy.of(() -> new KeyMapping("key.blockscan.alert", InputConstants.KEY_F6, CATEGORY));
 
     @SubscribeEvent
     static void register(RegisterKeyMappingsEvent event) {

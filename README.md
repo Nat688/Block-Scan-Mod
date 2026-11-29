@@ -14,7 +14,7 @@ probabilities and luck, and has an in-game settings menu with configurable keys.
 3. Quand il est vert : exécution -> **Artifacts** -> télécharge `blockscan-jar`, dézippe, mets le `.jar` dans `mods`.
 4. S'il est rouge : ouvre l'étape "Build with Gradle", l'erreur indique la ligne à corriger.
 
-## Touches (Options > Contrôles > BlockScan, toutes modifiables)
+## Touches (Options > Contrôles > BlockScan, toutes modifiables ; ne les laisse pas non assignées)
 | Touche | Action |
 |---|---|
 | **B** | Menu principal |
