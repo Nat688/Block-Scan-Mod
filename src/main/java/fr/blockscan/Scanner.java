@@ -373,10 +373,10 @@ public class Scanner {
         String rescueBy = wlBy != null ? wlBy : (Config.SUPPORT_OVERRIDES.getAsBoolean() ? supBy : null);
         if (blacklisted && rescueBy == null) return new Decision(false, false, "Blacklist", false, null);
         boolean ping = wlBy != null || supBy != null;
-        String reason = blacklisted ? "Blacklist contournée par " + rescueBy
-                : wlBy != null ? "Whitelist : " + wlBy
-                : supBy != null ? "Support : " + supBy
-                : "Pas dans la blacklist";
+        String reason = blacklisted ? "Blacklist contournée par " + (wlEntry != null ? "la whitelist (" + wlEntry + ")" : "le bloc support (" + supEntry + ")")
+                : wlBy != null ? "Whitelist (" + wlEntry + ")"
+                : supBy != null ? "Bloc support (" + supEntry + ")"
+                : "Nouveau bloc (pas dans la blacklist)";
         return new Decision(true, ping, reason, blacklisted, rescueBy);
     }
 

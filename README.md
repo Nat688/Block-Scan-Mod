@@ -20,7 +20,8 @@ probabilities and luck, and has an in-game settings menu with configurable keys.
 | **B** | Menu principal |
 | **F8** | Accès rapide au sous-menu **Blocs** |
 | **F9** | Lire l'objectif joueurs sur l'hologramme derrière toi et mettre l'objectif à jour tout de suite |
-| (libre) | Objectif joueurs automatique ON/OFF · Alerte joueurs ON/OFF |
+| **F7** | Objectif joueurs automatique ON/OFF |
+| **F6** | Alerte joueurs ON/OFF |
 
 ## Le menu
 **Menu principal** : trois sous-menus, un bouton **RESET** (stats, avec confirmation) et un bouton **Debug** (ON/OFF).
@@ -43,7 +44,7 @@ sur `corridorWidth` (5) blocs de large, hauteur illimitée.
 - Un bloc de la **blacklist** n'est jamais envoyé, SAUF s'il est dans la **whitelist** (nom, id comme `black_wool`, `$:500K` = revenu min /s,
   `price:1M` = prix min). Les **blocs support** (le bloc du monde sous le bloc détecté) font pinguer ; ils ne contournent la blacklist que
   si l'option est activée.
-- Chaque message Discord indique sa **raison d'envoi**. Le récap affiche "Sauvés de la blacklist par la whitelist" pour repérer une entrée trop large.
+- Quand un message ping, le texte contient le ping, le **nom du bloc avec sa variante** (ex : « Golden Obsidian ») et la **raison**. Chaque embed a aussi son champ « Raison de l'envoi ». Le récap affiche "Sauvés de la blacklist par la whitelist" pour repérer une entrée trop large.
 - **Pseudo à ping** : `@everyone`, `@here`, ou un identifiant Discord numérique (`&id` pour un rôle). Un simple pseudo ne peut pas être ping
   par un webhook : il faut son ID (Mode développeur > Copier l'identifiant).
 

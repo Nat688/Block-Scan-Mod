@@ -24,7 +24,8 @@ final class Discord {
     private Discord() {}
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-    private record Pending(JsonObject embed, boolean ping) {}
+    /** label = texte du ping : "**Golden Obsidian** — raison". */
+    private record Pending(JsonObject embed, boolean ping, String label) {}
 
     private static final ConcurrentLinkedQueue<Pending> PENDING = new ConcurrentLinkedQueue<>();
     private static final int MAX_QUEUE = 300;
@@ -86,13 +87,14 @@ final class Discord {
             text = raw.startsWith("@") ? raw : "@" + raw;
             allowed.add("parse", list); // aucune mention autorisée : texte simple
         }
-        o.addProperty("content", content == null || content.isBlank() ? text : text + " " + content);
+        String body = content == null || content.isBlank() ? text : text + (content.contains("\n") ? "\n" : " ") + content;
+        o.addProperty("content", body.length() > 1900 ? body.substring(0, 1900) : body);
         o.add("allowed_mentions", allowed);
     }
 
     static void enqueueBlock(Scanner.Parsed p, boolean whitelisted, String reason) {
         boolean ping = Config.PING_BLOCKS.getAsBoolean() || (whitelisted && Config.PING_WHITELIST.getAsBoolean());
-        PENDING.add(new Pending(blockEmbed(p, reason), ping));
+        PENDING.add(new Pending(blockEmbed(p, reason), ping, "**" + p.fullName() + "** — " + reason));
         while (PENDING.size() > MAX_QUEUE) PENDING.poll(); // sécurité anti-emballement
     }
 
@@ -114,14 +116,18 @@ final class Discord {
         }
         JsonArray embeds = new JsonArray();
         boolean anyPing = false;
+        java.util.List<String> labels = new java.util.ArrayList<>();
         Pending pe;
         while (embeds.size() < 10 && (pe = PENDING.poll()) != null) {
             embeds.add(pe.embed());
-            anyPing |= pe.ping();
+            if (pe.ping()) {
+                anyPing = true;
+                labels.add(pe.label());
+            }
         }
         JsonObject o = new JsonObject();
         o.addProperty("username", "BlockScan");
-        if (anyPing) applyMention(o, null);
+        if (anyPing) applyMention(o, String.join("\n", labels)); // ping + nom du bloc + raison, visibles dans la notification
         o.add("embeds", embeds);
         sendNow(o);
     }

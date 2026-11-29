@@ -16,7 +16,8 @@ public final class Keys {
     private static final int KEY_B = 66;     // code de la touche B (GLFW_KEY_B)
     private static final int KEY_F8 = 297;   // code de la touche F8 (GLFW_KEY_F8)
     private static final int KEY_F9 = 298;   // code de la touche F9 (GLFW_KEY_F9)
-    private static final int KEY_NONE = -1;  // touche non assignée : à choisir dans Contrôles
+    private static final int KEY_F6 = 295;   // code de la touche F6 (GLFW_KEY_F6)
+    private static final int KEY_F7 = 296;   // code de la touche F7 (GLFW_KEY_F7)
 
     static final KeyMapping.Category CATEGORY =
             new KeyMapping.Category(Identifier.fromNamespaceAndPath(BlockScan.MODID, "main"));
@@ -33,13 +34,13 @@ public final class Keys {
     static final Lazy<KeyMapping> SYNC_GOAL =
             Lazy.of(() -> new KeyMapping("key.blockscan.sync_goal", KEY_F9, CATEGORY));
 
-    /** Active / désactive le seuil joueurs automatique (non assignée par défaut). */
+    /** F7 : active / désactive l'objectif joueurs automatique. */
     static final Lazy<KeyMapping> TOGGLE_AUTO =
-            Lazy.of(() -> new KeyMapping("key.blockscan.toggle_auto", KEY_NONE, CATEGORY));
+            Lazy.of(() -> new KeyMapping("key.blockscan.toggle_auto", KEY_F7, CATEGORY));
 
-    /** Active / désactive l'alerte joueurs (non assignée par défaut). */
+    /** F6 : active / désactive l'alerte joueurs. */
     static final Lazy<KeyMapping> TOGGLE_PLAYERS =
-            Lazy.of(() -> new KeyMapping("key.blockscan.toggle_players", KEY_NONE, CATEGORY));
+            Lazy.of(() -> new KeyMapping("key.blockscan.toggle_players", KEY_F6, CATEGORY));
 
     @SubscribeEvent
     static void register(RegisterKeyMappingsEvent event) {
