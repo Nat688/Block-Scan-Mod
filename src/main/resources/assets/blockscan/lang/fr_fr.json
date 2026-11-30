@@ -98,5 +98,12 @@
   "blockscan.configuration.playerGoalPattern": "Hologramme : motif de l'objectif",
   "blockscan.configuration.playerGoalPattern.tooltip": "Expression régulière dont le 1er groupe est le nombre. Défaut : lit 11 dans Goal: 11 Players.",
   "blockscan.configuration.playerReachedPattern": "Hologramme : motif objectif atteint",
-  "blockscan.configuration.playerReachedPattern.tooltip": "Mots qui indiquent que l'objectif est atteint (REACHED...). Un Time Remaining sans chiffre compte aussi."
+  "blockscan.configuration.playerReachedPattern.tooltip": "Mots qui indiquent que l'objectif est atteint (REACHED...). Un Time Remaining sans chiffre compte aussi.",
+  "blockscan.mode.basic": "Basique",
+  "blockscan.mode.no_ping": "Sans ping",
+  "blockscan.mode.no_message": "Aucun message",
+  "blockscan.configuration.lowMoneyMode": "Blocs sans argent",
+  "blockscan.configuration.lowMoneyMode.tooltip": "Actif seulement si la whitelist contient une entrée $:XXX. Blocs qui n'atteignent pas ce revenu : Basique = message normal, Sans ping = message sans ping (embed jaune, défaut), Aucun message = rien n'est envoyé.",
+  "blockscan.configuration.moneyWhitelistMode": "Whitelist argent ($:XXX)",
+  "blockscan.configuration.moneyWhitelistMode.tooltip": "Que faire des blocs qui atteignent un seuil $:XXX de la whitelist : Basique (défaut), Sans ping ou Aucun message."
 }

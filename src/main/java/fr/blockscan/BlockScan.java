@@ -32,7 +32,6 @@ public class BlockScan {
         Recap.init();
     }
 
-    static ModContainer container() { return container; }
 
     /** Menu principal BlockScan : sous-menus Blocs / Discord / Notifs, remise à zéro des stats, debug. */
     static ConfigurationScreen menu(Screen parent) {

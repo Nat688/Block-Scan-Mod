@@ -98,5 +98,12 @@
   "blockscan.configuration.playerGoalPattern": "Hologram: goal pattern",
   "blockscan.configuration.playerGoalPattern.tooltip": "Regular expression whose first group is the number. Default reads 11 in Goal: 11 Players.",
   "blockscan.configuration.playerReachedPattern": "Hologram: reached pattern",
-  "blockscan.configuration.playerReachedPattern.tooltip": "Words meaning the goal is reached (REACHED...). A Time Remaining without digits counts too."
+  "blockscan.configuration.playerReachedPattern.tooltip": "Words meaning the goal is reached (REACHED...). A Time Remaining without digits counts too.",
+  "blockscan.mode.basic": "Basic",
+  "blockscan.mode.no_ping": "No ping",
+  "blockscan.mode.no_message": "No message",
+  "blockscan.configuration.lowMoneyMode": "Blocks without money",
+  "blockscan.configuration.lowMoneyMode.tooltip": "Only active if the whitelist has a $:XXX entry. Blocks below that income: Basic = normal message, No ping = message without ping (yellow embed, default), No message = nothing is sent.",
+  "blockscan.configuration.moneyWhitelistMode": "Money whitelist ($:XXX)",
+  "blockscan.configuration.moneyWhitelistMode.tooltip": "What to do with blocks reaching a $:XXX threshold of the whitelist: Basic (default), No ping or No message."
 }

@@ -102,9 +102,10 @@ final class Discord {
         o.add("allowed_mentions", allowed);
     }
 
-    static void enqueueBlock(Scanner.Parsed p, boolean whitelisted, String reason) {
-        boolean ping = Config.PING_BLOCKS.getAsBoolean() || (whitelisted && Config.PING_WHITELIST.getAsBoolean());
-        PENDING.add(new Pending(blockEmbed(p, reason), ping, "**" + p.fullName() + "**"));
+    static void enqueueBlock(Scanner.Parsed p, boolean whitelisted, String reason, boolean quiet) {
+        // quiet = règle d'argent "sans ping" : le message part sans ping, avec un embed jaune
+        boolean ping = !quiet && (Config.PING_BLOCKS.getAsBoolean() || (whitelisted && Config.PING_WHITELIST.getAsBoolean()));
+        PENDING.add(new Pending(blockEmbed(p, reason, quiet), ping, "**" + p.fullName() + "**"));
         while (PENDING.size() > MAX_QUEUE) PENDING.poll(); // sécurité anti-emballement
     }
 
@@ -170,17 +171,12 @@ final class Discord {
         return o;
     }
 
-    static JsonObject text(String content) {
-        JsonObject o = new JsonObject();
-        o.addProperty("username", "BlockScan");
-        o.addProperty("content", content.length() > 1900 ? content.substring(0, 1900) : content);
-        return o;
-    }
+    private static final int QUIET_COLOR = 0xFEE75C; // jaune : message sans ping
 
-    private static JsonObject blockEmbed(Scanner.Parsed p, String reason) {
+    private static JsonObject blockEmbed(Scanner.Parsed p, String reason, boolean quiet) {
         JsonObject embed = new JsonObject();
         embed.addProperty("title", p.fullName());
-        embed.addProperty("color", color(p.variant()));
+        embed.addProperty("color", quiet ? QUIET_COLOR : color(p.variant()));
         embed.addProperty("timestamp", Instant.now().toString());
 
         JsonArray fields = new JsonArray();

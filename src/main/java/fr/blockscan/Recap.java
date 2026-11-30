@@ -50,6 +50,7 @@ public final class Recap {
     private static final Map<String, Integer> winSupports = new LinkedHashMap<>();
     private static final Map<String, Integer> winRescued = new LinkedHashMap<>();
     private static final Map<String, Integer> winSupportBlocked = new LinkedHashMap<>();
+    private static int winSilent = 0;
     private static final java.util.Set<String> winUnrec = new java.util.LinkedHashSet<>();
     private static int lastPlayers = -1;
     private static String lastHoloSample = null;
@@ -109,6 +110,11 @@ public final class Recap {
         }
     }
 
+    /** Bloc compté mais sans message Discord (règle d'argent). */
+    static void recordSilent() {
+        synchronized (LOCK) { winSilent++; }
+    }
+
     /** Bloc refusé à cause de son bloc support (liste de supports ou blacklist support). */
     static void recordSupportBlocked(Scanner.Parsed p, String reason) {
         synchronized (LOCK) {
@@ -144,6 +150,7 @@ public final class Recap {
             winBlacklistedTotal = 0;
             winRescued.clear();
             winSupportBlocked.clear();
+            winSilent = 0;
         }
         save();
         BlockScan.LOGGER.info("[BlockScan] statistiques remises à zéro.");
@@ -277,6 +284,7 @@ public final class Recap {
             winSupports.clear();
             winRescued.clear();
             winSupportBlocked.clear();
+            winSilent = 0;
             winUnrec.clear();
         }
         postRecap(title, description, fields);
@@ -312,6 +320,7 @@ public final class Recap {
             if (shown < sorted.size()) d.append(", +").append(sorted.size() - shown).append(" autres noms");
             d.append(")");
         }
+        if (winSilent > 0) d.append("\nSans message (règle d'argent) : ").append(winSilent);
         if (!winSupportBlocked.isEmpty()) {
             java.util.List<Map.Entry<String, Integer>> sb2 = new java.util.ArrayList<>(winSupportBlocked.entrySet());
             sb2.sort((a, b) -> b.getValue() - a.getValue());

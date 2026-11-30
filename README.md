@@ -1,4 +1,4 @@
-# BlockScan (NeoForge 26.3, client side)
+# BlockScan 2.5.0 (NeoForge 26.3, client side)
 
 **BlockScan** is a client-side tool for the Steal A Block server. It reads the holograms floating above the moving blocks in a
 corridor in front of you (name, variant, rarity, income, price), finds the block entity and the block it stands on, filters everything
@@ -48,6 +48,15 @@ hauteur illimitée. **Derrière toi**, seul l'hologramme « Playercount Goal » 
    - **Blacklist support** : aucune notification si le bloc est posé sur l'un de ces blocs (souvent le plus pratique).
    - Le champ « Posé sur » de chaque message montre ce que le mod a trouvé ; le récap liste les blocs support vus.
 3. Les filtres de support s'appliquent en plus de la blacklist / whitelist.
+
+## Règle d'argent (Discord)
+Active seulement si la **whitelist contient une entrée `$:XXX`** (ex. `$:500K` = revenu d'au moins 500K/s). Sans entrée `$:`, rien ne change.
+Deux boutons à trois états, dans le sous-menu Discord :
+- **Blocs sans argent** (revenu sous le seuil, et pas whitelistés autrement) : **Basique** (message normal) · **Sans ping** (message sans ping,
+  embed **jaune**, **par défaut**) · **Aucun message** (compté dans les stats mais rien n'est envoyé).
+- **Whitelist argent ($:XXX)** (blocs qui atteignent le seuil) : mêmes trois choix, **Basique** par défaut.
+
+Un bloc whitelisté par son nom ou son id reste toujours en message normal. Les récaps indiquent le nombre de blocs « Sans message ».
 
 ## Messages Discord
 - **Bloc** : `<ping> <nom du bloc avec sa variante>` + un embed (image, rareté, variante, revenu, prix, « Posé sur », « Raison de l'envoi »).

@@ -106,6 +106,17 @@ public class Config {
             .comment("Ping la cible sur les récaps (un seul ping par série de récaps, ex. à la fermeture du jeu). Désactivé par défaut.")
             .define("pingEveryoneOnRecaps", false);
 
+    public static final ModConfigSpec.EnumValue<MoneyMode> LOW_MONEY_MODE = B
+            .comment("Règle d'argent (active seulement si la whitelist contient une entrée \"$:XXX\" activée).",
+                    "Blocs qui n'atteignent PAS le revenu demandé (et ne sont pas whitelistés autrement) :",
+                    "BASIC = message normal, NO_PING = message sans ping (embed jaune, défaut), NO_MESSAGE = rien n'est envoyé.")
+            .defineEnum("lowMoneyMode", MoneyMode.NO_PING);
+
+    public static final ModConfigSpec.EnumValue<MoneyMode> MONEY_WHITELIST_MODE = B
+            .comment("Règle d'argent : que faire des blocs qui atteignent un seuil \"$:XXX\" de la whitelist.",
+                    "BASIC (défaut), NO_PING ou NO_MESSAGE.")
+            .defineEnum("moneyWhitelistMode", MoneyMode.BASIC);
+
     public static final ModConfigSpec.ConfigValue<String> IMAGE_TEMPLATE = B
             .comment("URL de l'image du bloc dans le message Discord.",
                     "{name_title} = nom avec majuscules et underscores (Crying_Obsidian), {id} = en minuscules (crying_obsidian).",

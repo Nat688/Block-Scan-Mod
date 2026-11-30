@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.ModConfigSpec.ListValueSpec;
 
 /**
- * Éditeur de liste (whitelist, supportWhitelist, blacklist) avec, sur chaque ligne, un petit bouton ON / OFF
+ * Éditeur de liste (blacklist, whitelist, blocs support, blacklist support) avec, sur chaque ligne, un petit bouton ON / OFF
  * qui désactive l'entrée sans la supprimer.
  */
 final class ToggleListScreen extends ConfigurationScreen.ConfigurationListScreen<String> {

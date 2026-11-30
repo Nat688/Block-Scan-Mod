@@ -160,24 +160,25 @@ public class Scanner {
             if (inCorridor) inCorr++;
             if (dump) {
                 BlockScan.LOGGER.info("  bloc {} | {} | {} | {} | id={} | support={} | devant={} cote={} -> {}", p.fullName(), p.rarity, p.income, p.price, p.blockId, p.support,
-                        fmt(forward), fmt(lateral), (inCorridor ? "DANS le couloir" : "hors couloir") + (ignored(p) ? " [blacklist]" : ""));
+                        fmt(forward), fmt(lateral), (inCorridor ? "DANS le couloir" : "hors couloir") + (Filters.ignored(p) ? " [filtré]" : ""));
             }
 
             String key = p.id + "|" + p.fullName() + "|" + p.rarity;
             current.add(key);
             if (!inCorridor) continue;
             if (SEEN.contains(key) || SEEN_BLACK.contains(key)) continue;
-            Decision dec = decide(p);
-            if (!dec.send()) {
+            Filters.Decision dec = Filters.decide(p);
+            if (dec.blocked()) {
                 SEEN_BLACK.add(key);
-                if (dec.bySupport()) Recap.recordSupportBlocked(p, dec.reason()); // refusé à cause du bloc support
+                if (dec.outcome() == Filters.Outcome.BLOCKED_SUPPORT) Recap.recordSupportBlocked(p, dec.reason());
                 else Recap.recordBlacklisted(p); // vu, compté dans le diagnostic, mais jamais envoyé
                 continue;
             }
-            if (dec.rescued()) Recap.recordRescued(dec.rescueBy()); // la blacklist le voulait, une whitelist l'a sauvé : on le note
+            if (dec.rescued()) Recap.recordRescued(dec.rescueBy()); // la blacklist le voulait, la whitelist l'a sauvé : on le note
             SEEN.add(key);
             Recap.record(p);
-            Discord.enqueueBlock(p, dec.ping(), dec.reason());
+            if (dec.outcome() == Filters.Outcome.SILENT) Recap.recordSilent(); // règle d'argent : compté, mais aucun message
+            else Discord.enqueueBlock(p, dec.ping(), dec.reason(), dec.quiet());
         }
         SEEN.retainAll(current);       // oublie les blocs qui ont disparu
         SEEN_BLACK.retainAll(current);
@@ -314,52 +315,9 @@ public class Scanner {
         return null;
     }
 
-    private static String joinLines(List<Line> g, int from, int to) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = from; i < to && i < g.size(); i++) {
-            if (sb.length() > 0) sb.append(' ');
-            sb.append(g.get(i).text);
-        }
-        return sb.toString();
-    }
-
     /** Garde lettres, chiffres, espaces, apostrophe, point et tiret : enlève les symboles décoratifs. */
     private static String tidy(String s) {
         return s.replaceAll("[^\\p{L}\\p{N} '.\\-]", " ").replaceAll("\\s+", " ").trim();
-    }
-
-    /** Entrées activées d'une liste (celles mises sur OFF avec le bouton du menu sont ignorées). */
-    private static List<String> enabledEntries(String listName, List<? extends String> entries) {
-        List<String> out = new ArrayList<>();
-        for (String raw : entries) {
-            String e = raw.trim();
-            if (!e.isEmpty() && !Toggles.isDisabled(listName, e)) out.add(e);
-        }
-        return out;
-    }
-
-    /** Le bloc sur lequel il est posé (le premier bloc non vide sous lui), ou null si on n'en a pas trouvé. */
-    private static String immediateSupport(Parsed p) {
-        return p.support == null || p.support.isEmpty() ? null : p.support.get(0);
-    }
-
-    /**
-     * Filtres sur le bloc support. null = le bloc passe, sinon la raison du refus :
-     * - blacklist support : posé sur l'un de ces blocs -> aucune notification ;
-     * - blocs support (si la liste n'est pas vide) : il faut être posé sur l'un d'eux, sinon rien.
-     */
-    private static String supportBlockedBy(Parsed p) {
-        String on = immediateSupport(p);
-        if (on != null) {
-            for (String d : enabledEntries("supportBlacklist", Config.SUPPORT_BLACKLIST.get())) {
-                if (sameName(on, d)) return "Posé sur un bloc de la blacklist support (" + d + ")";
-            }
-        }
-        List<String> allow = enabledEntries("support", Config.SUPPORT_BLOCKS.get());
-        if (allow.isEmpty()) return null;
-        if (on == null) return "Aucun bloc support trouvé (la liste des blocs support n'est pas vide)";
-        for (String a : allow) if (sameName(on, a)) return null;
-        return "Pas posé sur un bloc support de la liste (posé sur " + on + ")";
     }
 
     /**
@@ -382,86 +340,6 @@ public class Scanner {
             // chunk non chargé ou API différente : pas de support détecté
         }
         return out;
-    }
-
-    /** Décision pour un bloc : envoyé ou non, avec ping ou non, et la raison (affichée dans le message Discord). */
-    record Decision(boolean send, boolean ping, String reason, boolean rescued, String rescueBy, boolean bySupport) {}
-
-    /**
-     * Règles :
-     * 1) Blacklist / whitelist : un bloc blacklisté est bloqué, SAUF si la whitelist le contourne (nom, id, seuil d'argent).
-     *    La priorité s'inverse avec blacklistOverridesWhitelist (ON = la blacklist l'emporte).
-     * 2) Filtres de bloc support (en plus) : blacklist support, et liste des blocs support si elle n'est pas vide.
-     * Un bloc de la whitelist ping selon pingEveryoneOnWhitelist.
-     */
-    static Decision decide(Parsed p) {
-        String wlEntry = matchingEntry("whitelist", Config.WHITELIST.get(), p);
-        boolean blacklisted = matches("blacklist", Config.BLACKLIST.get(), p);
-        boolean blacklistWins = Config.BLACKLIST_WINS.getAsBoolean();
-        if (blacklisted && (wlEntry == null || blacklistWins)) {
-            return new Decision(false, false, "Blacklist", false, null, false);
-        }
-        String refused = supportBlockedBy(p);
-        if (refused != null) return new Decision(false, false, refused, false, null, true);
-
-        boolean rescued = blacklisted; // ici : blacklisté, mais la whitelist l'emporte
-        String on = immediateSupport(p);
-        String reason = rescued ? "Blacklist contournée par la whitelist (" + wlEntry + ")"
-                : wlEntry != null ? "Whitelist (" + wlEntry + ")"
-                : "Nouveau bloc";
-        if (on != null && !enabledEntries("support", Config.SUPPORT_BLOCKS.get()).isEmpty()) reason += " — posé sur " + on;
-        return new Decision(true, wlEntry != null, reason, rescued, rescued ? "whitelist:" + wlEntry : null, false);
-    }
-
-    static boolean ignored(Parsed p) {
-        return !decide(p).send();
-    }
-
-    /** Renvoie l'entrée de la liste qui correspond au bloc (pour savoir laquelle), ou null. */
-    private static String matchingEntry(String listName, List<? extends String> entries, Parsed p) {
-        for (String raw : entries) {
-            String e = raw.trim();
-            if (e.isEmpty() || Toggles.isDisabled(listName, e)) continue; // désactivée dans le menu
-            int i = e.indexOf(':');
-            boolean plainId = e.regionMatches(true, 0, "minecraft:", 0, 10); // "minecraft:black_wool" = entrée simple
-            if (i > 0 && !plainId) {
-                String key = e.substring(0, i).trim();
-                String val = e.substring(i + 1).trim();
-                if (key.equals("$") || key.equalsIgnoreCase("price")) {
-                    // "$:500K" = revenu d'au moins 500K/s ; "price:1M" = prix d'au moins 1M
-                    double min = parseMoney(val);
-                    double have = parseMoney(key.equals("$") ? p.income : p.price);
-                    if (min >= 0 && have >= min) return e;
-                    continue;
-                }
-                if (key.equalsIgnoreCase("block") || key.equalsIgnoreCase("id")) {
-                    if (sameName(p.blockId, val)) return e; // "block:black_wool"
-                    continue;
-                }
-                if (key.equalsIgnoreCase("rarity")) {
-                    if (p.rarity.equalsIgnoreCase(val)) return e;
-                } else if (key.equalsIgnoreCase(p.variant)
-                        && (val.equals("*") || sameName(p.base, val) || sameName(p.blockId, val))) {
-                    return e;
-                }
-            } else if (sameName(p.base, e) || sameName(p.blockId, e)) {
-                return e; // nom affiché ("Black Wool") ou id du bloc ("black_wool")
-            }
-        }
-        return null;
-    }
-
-    private static boolean matches(String listName, List<? extends String> entries, Parsed p) {
-        return matchingEntry(listName, entries, p) != null;
-    }
-
-    /** Compare deux noms sans tenir compte de la casse, de "minecraft:", des espaces, "_" et "-". */
-    private static boolean sameName(String a, String b) {
-        return a != null && b != null && norm(a).equals(norm(b));
-    }
-
-    private static String norm(String s) {
-        return s.toLowerCase(Locale.ROOT).replace("minecraft:", "").replaceAll("[_\\s-]+", "");
     }
 
     /** Le bloc (entité) le plus proche juste sous le texte : à moins d'un bloc à l'horizontale, en dessous. */
@@ -489,27 +367,6 @@ public class Scanner {
             if (dy > 1 || dy < -9) continue;
             BlockScan.LOGGER.info("    sous {} : entite {} dx={} dy={} dz={} bloc={}", p.fullName(), e.type, fmt(dx), fmt(dy), fmt(dz), e.blockId);
         }
-    }
-
-    private static final Pattern MONEY_VALUE = Pattern.compile("^(\\d+(?:\\.\\d+)?)([KMBTQ]?)$");
-
-    /** Transforme "$2.4K/s", "500K", "1.3T"... en nombre. Renvoie -1 si illisible. */
-    static double parseMoney(String s) {
-        if (s == null) return -1;
-        String t = s.trim().toUpperCase(Locale.ROOT).replace("$", "").replace(",", "").replace(" ", "");
-        if (t.endsWith("/S")) t = t.substring(0, t.length() - 2);
-        Matcher m = MONEY_VALUE.matcher(t);
-        if (!m.matches()) return -1;
-        double v = Double.parseDouble(m.group(1));
-        switch (m.group(2)) {
-            case "K" -> v *= 1e3;
-            case "M" -> v *= 1e6;
-            case "B" -> v *= 1e9;
-            case "T" -> v *= 1e12;
-            case "Q" -> v *= 1e15;
-            default -> { }
-        }
-        return v;
     }
 
     /** Groupe de texte à ne jamais lire (leaderboard...) : un des mots de ignoreTexts apparaît (mot entier). */

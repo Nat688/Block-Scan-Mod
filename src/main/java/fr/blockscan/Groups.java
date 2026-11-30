@@ -13,7 +13,7 @@ final class Groups {
 
     static final Set<String> DISCORD = Set.of(
             "discordWebhook", "pingTarget", "pingEveryoneOnBlocks", "pingEveryoneOnWhitelist", "pingEveryoneOnPlayers",
-            "pingEveryoneOnRecaps", "imageUrlTemplate", "imageNameOverrides");
+            "pingEveryoneOnRecaps", "lowMoneyMode", "moneyWhitelistMode", "imageUrlTemplate", "imageNameOverrides");
 
     static final Set<String> NOTIFS = Set.of(
             "playerAlertThreshold", "playerThresholdAuto", "playerAlertMode", "playerHoloMinBehind", "playerHoloMaxBehind",
