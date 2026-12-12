@@ -8,10 +8,17 @@ and has an in-game settings menu with configurable keys.
 
 ---
 
+## Organisation du projet (2.6.0)
+- `common/` : le cœur du mod (lecture des hologrammes, filtres, Discord, récaps, réglages, menu partagé), sans dépendance à un loader.
+- Racine (`src/`, `build.gradle`) : l'adaptateur **NeoForge** (réglages et menu NeoForge d'origine).
+- `fabric/` : l'adaptateur **Fabric** (réglages dans `config/blockscan.json`, menu partagé).
+- `forge/` : l'adaptateur **Forge** (idem).
+Les trois builds Gradle sont indépendants : `./gradlew build` à la racine, dans `fabric/` ou dans `forge/`.
+
 ## Compiler avec GitHub (sans rien installer)
 1. Crée un dépôt GitHub **privé** et envoie-y tout le contenu de ce dossier.
 2. Onglet **Actions** -> workflow **Build** (il se lance à chaque push, ou bouton "Run workflow").
-3. Quand il est vert : exécution -> **Artifacts** -> télécharge `blockscan-jar`, dézippe, mets le `.jar` dans `mods`.
+3. Quand il est vert : exécution -> **Artifacts** -> télécharge `blockscan-neoforge`, `blockscan-fabric` ou `blockscan-forge` selon ton loader, dézippe, mets le `.jar` dans `mods`.
 4. S'il est rouge : ouvre l'étape "Build with Gradle", l'erreur indique la ligne à corriger.
 
 ## Touches (Options > Contrôles > BlockScan, toutes modifiables, ne les laisse jamais non assignées)

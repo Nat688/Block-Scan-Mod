@@ -6,7 +6,21 @@ on:
 
 jobs:
   build:
+    # Un job par loader : si l'un échoue, les autres continuent et leurs .jar restent disponibles.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - loader: neoforge
+            dir: .
+          - loader: fabric
+            dir: fabric
+          - loader: forge
+            dir: forge
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -28,5 +42,5 @@ jobs:
       - name: Upload the mod jar
         uses: actions/upload-artifact@v5
         with:
-          name: blockscan-jar
-          path: build/libs/*.jar
+          name: blockscan-${{ matrix.loader }}
+          path: ${{ matrix.dir }}/build/libs/*.jar
