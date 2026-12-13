@@ -86,8 +86,8 @@ public class Config {
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> CHAT_RARITIES = B
             .comment("Rarities announced in the chat that BlockScan listens to (whole word, case-insensitive).",
-                    "Add the other rarities your server announces, e.g. \"Godly\".")
-            .defineListAllowEmpty("chatRarities", List.of("Godly"), () -> "", o -> o instanceof String);
+                    "Default: Godly and Secret (\"<Rarity> Block Spawned!\"). Add the other rarities your server announces.")
+            .defineListAllowEmpty("chatRarities", List.of("Godly", "Secret"), () -> "", o -> o instanceof String);
 
     public static final ModConfigSpec.ConfigValue<String> CHAT_PATTERN = B
             .comment("Optional: regular expression to read the block out of an announcement. Leave empty for automatic mode",

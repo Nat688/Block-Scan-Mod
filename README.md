@@ -1,4 +1,4 @@
-# BlockScan 2.6.0 (NeoForge 26.3, client side)
+# BlockScan 2.6.1 (NeoForge 26.3, client side)
 
 **BlockScan** is a client-side tool for the Steal A Block server. It reads the holograms floating above the moving blocks in a
 corridor in front of you (name, variant, rarity, income, price), finds the block entity and the block it stands on, filters everything
@@ -47,7 +47,7 @@ Le mod repère dans le chat les messages « Lightning Storm » (début et fin). 
 **Basique** (rien ne change, défaut), **Sans ping** ou **Aucun message**. Si le serveur change ses textes, les motifs `stormStartPattern` et `stormEndPattern` sont dans le fichier de config.
 
 ## Annonces du chat (Godly et autres)
-Option **Chat announcements** du menu Blocs (OFF par défaut). Quand elle est ON, un message du chat qui contient une rareté de **Chat rarities** (défaut : `Godly`)
+Option **Chat announcements** du menu Blocs (OFF par défaut). Quand elle est ON, un message du chat qui contient une rareté de **Chat rarities** (défaut : `Godly` et `Secret`)
 part sur Discord **seulement si une entrée ACTIVÉE (ON) de la whitelist le reconnaît** : `rarity:Godly`, un nom de bloc, `Golden:*`, `Golden:Obsidian`...
 Si le nom du bloc n'est pas extrait du message, les entrées de nom de la whitelist sont cherchées directement dans le texte du message.
 - Seuls les messages **du serveur** sont lus (un joueur ne peut pas fabriquer une annonce). **Chat: include player messages** (ON) lit aussi le chat des joueurs.

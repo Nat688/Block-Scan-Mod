@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.1
+### Changed
+- Chat announcements: the default "Chat rarities" list is now `Godly` and `Secret` (the server announces "<Rarity> Block Spawned!"). Existing configs keep their list: add `Secret` in the Blocks menu or delete the `chatRarities` line from `blockscan-client.toml`.
+- Stats editor: no input filter anymore (not available in this Minecraft version); only digits are applied, an empty field counts as 0.
+
 ## 2.6.0
 ### Added
 - **Chat announcements** (Godly and other rarities): new options in the Blocks menu (*Chat announcements*, *Chat rarities*, *Chat pattern*,

@@ -122,7 +122,7 @@
   "blockscan.configuration.chatBlocks": "Chat announcements",
   "blockscan.configuration.chatBlocks.tooltip": "Read block announcements in the chat (Godly and the rarities below). Only sent to Discord when an ENABLED whitelist entry matches (e.g. rarity:Godly, a block name, Golden:*). Default OFF.",
   "blockscan.configuration.chatRarities": "Chat rarities",
-  "blockscan.configuration.chatRarities.tooltip": "Rarities announced in the chat that BlockScan listens to (default Godly). Add the other rarities your server announces.",
+  "blockscan.configuration.chatRarities.tooltip": "Rarities announced in the chat that BlockScan listens to (default Godly and Secret). Add the other rarities your server announces.",
   "blockscan.configuration.chatPattern": "Chat pattern",
   "blockscan.configuration.chatPattern.tooltip": "Optional regular expression to read the block out of an announcement, with named groups (?<name>) (?<variant>) (?<rarity>) (?<income>) (?<price>). Empty = automatic.",
   "blockscan.configuration.chatIncludePlayerMessages": "Chat: include player messages",
