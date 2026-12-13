@@ -55,13 +55,13 @@ final class StatsDayScreen extends ConfigurationScreen.ConfigurationSectionScree
         EditBox box = new EditBox(Minecraft.getInstance().font, 0, 0, Button.DEFAULT_WIDTH - 1, Button.DEFAULT_HEIGHT - 1,
                 Component.literal(key));
         box.setMaxLength(9);
-        box.setFilter(s -> s.isEmpty() || s.matches("\\d{1,9}"));
         box.setValue(String.valueOf(Recap.getCount(kind, d, key)));
         box.setResponder(s -> {
-            try {
-                Recap.setCount(kind, d, key, s.isEmpty() ? 0 : Integer.parseInt(s));
-            } catch (NumberFormatException ignored) {
-                // le filtre n'accepte que des chiffres : rien à faire
+            // pas de filtre de saisie dans cette version : on n'applique que les chiffres (vide = 0), le reste est ignoré
+            if (s.isEmpty()) {
+                Recap.setCount(kind, d, key, 0);
+            } else if (s.matches("\\d{1,9}")) {
+                Recap.setCount(kind, d, key, Integer.parseInt(s));
             }
         });
         return new Element(Component.translatable(labelKey).append(Component.literal(" · " + key)),
