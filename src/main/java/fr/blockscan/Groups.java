@@ -2,14 +2,15 @@ package fr.blockscan;
 
 import java.util.Set;
 
-/** Quelles options apparaissent dans quel sous-menu (par nom de clé). */
+/** Which options appear in which submenu (by key name). */
 final class Groups {
     private Groups() {}
 
     static final Set<String> BLOCKS = Set.of(
             "blacklist", "whitelist", "supportBlocks", "supportBlacklist", "blacklistOverridesWhitelist",
-            "variants", "ignoreTexts", "rainbowStormMode", "minDistance", "maxDistance", "corridorWidth",
-            "supportSearchUp", "supportSearchDown");
+            "variants", "ignoreTexts", "rainbowStormMode",
+            "chatBlocks", "chatRarities", "chatPattern", "chatIncludePlayerMessages",
+            "minDistance", "maxDistance", "corridorWidth", "supportSearchUp", "supportSearchDown");
 
     static final Set<String> DISCORD = Set.of(
             "discordWebhook", "pingTarget", "pingEveryoneOnBlocks", "pingEveryoneOnWhitelist", "pingEveryoneOnPlayers",
@@ -18,6 +19,7 @@ final class Groups {
     static final Set<String> NOTIFS = Set.of(
             "playerAlertThreshold", "playerThresholdAuto", "playerAlertMode", "playerHoloMinBehind", "playerHoloMaxBehind",
             "playerHoloWidth", "playerGoalPattern", "playerReachedPattern",
+            "plateAlert", "plateAlertPing", "plateBlock",
             "recapEveryMinutes", "recapOnClose", "recapOnOpen",
             "recapStats", "recapProbabilities", "recapLuck", "recapDiagnostics");
 }

@@ -1,4 +1,4 @@
-# BlockScan 2.5.0 (NeoForge 26.3, client side)
+# BlockScan 2.6.0 (NeoForge 26.3, client side)
 
 **BlockScan** is a client-side tool for the Steal A Block server. It reads the holograms floating above the moving blocks in a
 corridor in front of you (name, variant, rarity, income, price), finds the block entity and the block it stands on, filters everything
@@ -23,16 +23,19 @@ and has an in-game settings menu with configurable keys.
 | **F7** | Objectif de joueurs automatique ON/OFF |
 | **F6** | Alerte joueurs ON/OFF |
 
+## Langue
+Le mod est **entièrement en anglais** (menus, messages du chat, Discord, commentaires du fichier de config, logs). Il n'y a plus de traduction française.
+
 ## Le menu
-**Menu principal** : trois sous-menus, un bouton **RESET** (stats, avec confirmation) et un bouton **Debug** (ON/OFF).
+**Menu principal** : trois sous-menus, **Stats: edit numbers** (corriger les nombres à la main), un bouton **RESET** (stats, avec confirmation) et un bouton **Debug** (ON/OFF).
 
 **Blocs (filtres + supports)** : Blacklist · Whitelist · Blocs support · Blacklist support · La blacklist l'emporte sur la whitelist ·
-Variantes connues · Textes à ignorer · Distance min / max · Largeur du couloir · Recherche du support (au-dessus / en dessous).
+Variantes connues · Textes à ignorer · **Annonces du chat** (4 options) · Distance min / max · Largeur du couloir · Recherche du support (au-dessus / en dessous).
 Dans l'éditeur de la blacklist, de la whitelist, des blocs support et de la blacklist support, chaque ligne a un bouton **ON/OFF**.
 
 **Discord** : URL du webhook · Pseudo à ping · Ping sur les blocs / la whitelist / l'objectif joueurs / les récaps · Source de l'image · Corrections du nom d'image.
 
-**Notifs** : Objectif de joueurs · Objectif auto · Mode · Hologramme (distance min / max / largeur / motifs) · Récap toutes les X minutes (0 = off) ·
+**Notifs** : Objectif de joueurs · Objectif auto · Mode · Hologramme (distance min / max / largeur / motifs) · Alerte plaque en or (+ ping, id du bloc) · Récap toutes les X minutes (0 = off) ·
 Récap à la fermeture · Récap au lancement · Récap : stats · probabilités · luck · diagnostic.
 
 ## Où le mod regarde
@@ -42,6 +45,25 @@ hauteur illimitée. **Derrière toi**, seul l'hologramme « Playercount Goal » 
 ## Tempête arc-en-ciel
 Le mod repère dans le chat les messages « Lightning Storm » (début et fin). L'option **Tempête arc-en-ciel** du menu Blocs choisit quoi faire pendant ce temps (tous les blocs sont Rainbow) :
 **Basique** (rien ne change, défaut), **Sans ping** ou **Aucun message**. Si le serveur change ses textes, les motifs `stormStartPattern` et `stormEndPattern` sont dans le fichier de config.
+
+## Annonces du chat (Godly et autres)
+Option **Chat announcements** du menu Blocs (OFF par défaut). Quand elle est ON, un message du chat qui contient une rareté de **Chat rarities** (défaut : `Godly`)
+part sur Discord **seulement si une entrée ACTIVÉE (ON) de la whitelist le reconnaît** : `rarity:Godly`, un nom de bloc, `Golden:*`, `Golden:Obsidian`...
+Si le nom du bloc n'est pas extrait du message, les entrées de nom de la whitelist sont cherchées directement dans le texte du message.
+- Seuls les messages **du serveur** sont lus (un joueur ne peut pas fabriquer une annonce). **Chat: include player messages** (ON) lit aussi le chat des joueurs.
+- **Chat pattern** (optionnel) : une regex avec des groupes nommés `(?<name>...)`, `(?<variant>...)`, `(?<rarity>...)`, `(?<income>...)`, `(?<price>...)` pour lire le nom du bloc.
+  Vide = mode automatique. Avec **Debug** ON, chaque annonce détectée est écrite dans `logs/latest.log` (envoyée ou ignorée, et pourquoi).
+- Pas de règle de bloc support ni d'argent pour le chat ; les annonces du chat ne sont pas comptées dans les stats ; le même message reçu deux fois en 5 s n'est envoyé qu'une fois.
+
+## Alerte plaque de pression en or
+Option **Gold plate alert** du menu Notifs (OFF par défaut). Quand tu as été sur la plaque puis que tu la quittes plus de ~2 secondes : message Discord (avec ping si
+**Ping on plate alert**) + message dans ton chat. Une seule alerte par départ, elle se réarme quand tu reviens sur la plaque. L'id du bloc est réglable
+(`light_weighted_pressure_plate` par défaut).
+
+## Stats : corriger les nombres à la main
+Menu principal > **Stats: edit numbers** : la liste des jours, puis pour un jour un champ par nombre (blocs par rareté, par variante, probabilités). Un nombre saisi est
+appliqué tout de suite (0 ou champ vide = on retire l'entrée) et sauvegardé dans `config/blockscan-stats.json` dans les 10 secondes. Les stats ne contiennent que les blocs voulus :
+un bloc refusé à cause de son bloc support n'est plus compté (les blocs de la blacklist, eux, comptent toujours dans les probabilités).
 
 ## Règles d'envoi
 1. **Blacklist / whitelist.** Un bloc blacklisté est bloqué, sauf s'il est aussi dans la whitelist. Par défaut **la whitelist l'emporte**
@@ -63,9 +85,9 @@ Deux boutons à trois états, dans le sous-menu Discord :
 Un bloc whitelisté par son nom ou son id reste toujours en message normal. Les récaps indiquent le nombre de blocs « Sans message ».
 
 ## Messages Discord
-- **Bloc** : `<ping> <nom du bloc avec sa variante>` + un embed (image, rareté, variante, revenu, prix, « Posé sur », « Raison de l'envoi »).
+- **Bloc** : `<ping> <nom du bloc avec sa variante>` + un embed (image, Rarity, Variant, Income, Price, « Stands on », « Reason »).
 - **Objectif de joueurs** : `<ping> Playercount GOAL has been reached!`
-- **Récap** : `<ping> Récap STATS` + un embed avec les stats (ping seulement si « Ping sur les récaps » est activé, une fois par série).
+- **Récap** : `<ping> Recap STATS` + un embed avec les stats (ping seulement si « Ping sur les récaps » est activé, une fois par série).
 
 ## Tuto : pinguer une personne ou un rôle
 Par défaut le ping est `@everyone`. Pour pinguer quelqu'un de précis, mets dans « Pseudo à ping » :

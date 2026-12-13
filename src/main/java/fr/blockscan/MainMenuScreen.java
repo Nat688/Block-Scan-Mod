@@ -15,8 +15,8 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 
 /**
- * Menu principal de BlockScan : trois sous-menus (Blocs, Discord, Notifs), le bouton de remise à zéro des stats
- * et le bouton Debug. Aucune option n'est affichée ici : elles sont toutes dans les sous-menus.
+ * Menu principal de BlockScan : trois sous-menus (Blocs, Discord, Notifs), l'édition des nombres des stats,
+ * le bouton de remise à zéro des stats et le bouton Debug. Aucune option n'est affichée ici : elles sont toutes dans les sous-menus.
  */
 final class MainMenuScreen extends ConfigurationScreen.ConfigurationSectionScreen {
     private final ModConfig.Type type;
@@ -34,6 +34,7 @@ final class MainMenuScreen extends ConfigurationScreen.ConfigurationSectionScree
         out.add(submenu("blocks", Groups.BLOCKS));
         out.add(submenu("discord", Groups.DISCORD));
         out.add(submenu("notifs", Groups.NOTIFS));
+        out.add(statsEdit());
         out.add(statsReset());
         out.add(debugToggle());
         return out;
@@ -46,6 +47,14 @@ final class MainMenuScreen extends ConfigurationScreen.ConfigurationSectionScree
                 .width(Button.DEFAULT_WIDTH).build();
         return new Element(Component.translatable("blockscan.menu." + id),
                 Component.translatable("blockscan.menu." + id + ".tooltip"), open, false);
+    }
+
+    private Element statsEdit() {
+        Button edit = Button.builder(Component.translatable("blockscan.menu.stats.edit.button"), b ->
+                minecraft.gui.setScreen(new StatsDatesScreen(this, type, modConfig, Component.translatable("blockscan.menu.stats.title"))))
+                .width(Button.DEFAULT_WIDTH).build();
+        return new Element(Component.translatable("blockscan.menu.stats.edit"),
+                Component.translatable("blockscan.menu.stats.edit.tooltip"), edit, false);
     }
 
     private Element statsReset() {

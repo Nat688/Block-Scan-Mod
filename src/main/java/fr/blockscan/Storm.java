@@ -19,16 +19,16 @@ final class Storm {
         try {
             if (find(Config.STORM_END_PATTERN.get(), text)) {
                 activeUntil = 0L;
-                BlockScan.LOGGER.info("[BlockScan] tempête arc-en-ciel terminée");
+                BlockScan.LOGGER.info("[BlockScan] rainbow storm ended");
             } else if (find(Config.STORM_START_PATTERN.get(), text)) {
                 int minutes = 5;
                 Matcher m = MINUTES.matcher(text);
                 if (m.find()) minutes = Math.max(1, Math.min(60, Integer.parseInt(m.group(1))));
                 activeUntil = System.currentTimeMillis() + (minutes + 1) * 60_000L; // +1 min de marge si le message de fin est manqué
-                BlockScan.LOGGER.info("[BlockScan] tempête arc-en-ciel : {} minutes", minutes);
+                BlockScan.LOGGER.info("[BlockScan] rainbow storm: {} minutes", minutes);
             }
         } catch (RuntimeException e) {
-            BlockScan.LOGGER.warn("[BlockScan] lecture du message de tempête impossible : {}", e.getMessage());
+            BlockScan.LOGGER.warn("[BlockScan] cannot read the storm message: {}", e.getMessage());
         }
     }
 

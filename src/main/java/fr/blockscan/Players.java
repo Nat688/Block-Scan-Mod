@@ -29,7 +29,12 @@ final class Players {
     static void reset() { wasAbove = null; }
 
     private static void chat(Minecraft mc, String msg) {
-        mc.gui.hud.getChat().addClientSystemMessage(Component.literal(msg));
+        chat(mc, Component.literal(msg));
+    }
+
+    /** Message affiché seulement dans ton chat (jamais envoyé au serveur). */
+    static void chat(Minecraft mc, Component msg) {
+        mc.gui.hud.getChat().addClientSystemMessage(msg);
     }
 
     // ------------------------------------------------------------------ touches
@@ -48,15 +53,15 @@ final class Players {
             Config.PLAYER_AUTO.set(now);
             Config.PLAYER_AUTO.save();
         } catch (Throwable t) {
-            BlockScan.LOGGER.warn("[BlockScan] impossible de changer playerThresholdAuto : {}", t.toString());
+            BlockScan.LOGGER.warn("[BlockScan] cannot change playerThresholdAuto: {}", t.toString());
         }
-        chat(mc, "[BlockScan] Objectif joueurs automatique : " + (now ? "ON" : "OFF"));
+        chat(mc, "[BlockScan] Automatic player goal: " + (now ? "ON" : "OFF"));
     }
 
     /** F9 : lit l'objectif sur l'hologramme derrière toi et met l'objectif de joueurs à jour tout de suite. */
     static void syncGoalNow(Minecraft mc) {
         String result = applyGoal(zoneTexts);
-        chat(mc, result != null ? "[BlockScan] " + result : "[BlockScan] Aucun hologramme d'objectif trouvé derrière toi.");
+        chat(mc, result != null ? "[BlockScan] " + result : "[BlockScan] No goal hologram found behind you.");
     }
 
     // ------------------------------------------------------------------ hologramme d'objectif
@@ -107,7 +112,7 @@ final class Players {
         for (String t : texts) {
             int c = classify(t, goal, reached);
             if (c == -2) continue;
-            if (c == 0) return setThreshold(0, "objectif atteint");
+            if (c == 0) return setThreshold(0, "goal reached");
             if (c > 0) return setThreshold(Math.min(c, 1000), "Goal: " + c + " Players");
         }
         return null;
@@ -115,17 +120,17 @@ final class Players {
 
     private static String setThreshold(int n, String why) {
         int current = Config.PLAYER_THRESHOLD.getAsInt();
-        if (current == n) return "Objectif de joueurs déjà à " + n + " (" + why + ")";
+        if (current == n) return "Player goal already at " + n + " (" + why + ")";
         try {
             Config.PLAYER_THRESHOLD.set(n);
             Config.PLAYER_THRESHOLD.save();
             wasAbove = null; // nouvel objectif : on repart de la situation actuelle, sans fausse alerte
-            Recap.setAutoNote("objectif " + n + " (" + why + ")");
-            BlockScan.LOGGER.info("[BlockScan] objectif de joueurs : {} -> {} ({})", current, n, why);
-            return "Objectif de joueurs mis à " + n + " (" + why + ")";
+            Recap.setAutoNote("goal " + n + " (" + why + ")");
+            BlockScan.LOGGER.info("[BlockScan] player goal: {} -> {} ({})", current, n, why);
+            return "Player goal set to " + n + " (" + why + ")";
         } catch (Throwable t) {
-            BlockScan.LOGGER.warn("[BlockScan] impossible de changer l'objectif de joueurs : {}", t.toString());
-            return "Impossible de changer l'objectif : " + t.getMessage();
+            BlockScan.LOGGER.warn("[BlockScan] cannot change the player goal: {}", t.toString());
+            return "Cannot change the goal: " + t.getMessage();
         }
     }
 

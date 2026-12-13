@@ -17,6 +17,7 @@ final class Filters {
     enum Outcome {
         BLOCKED_BLACKLIST, // bloqué par la blacklist
         BLOCKED_SUPPORT,   // bloqué à cause du bloc sur lequel il est posé
+        BLOCKED_NOT_WHITELISTED, // annonce du chat qui ne correspond à aucune entrée activée de la whitelist
         SILENT,            // compté dans les stats mais aucun message Discord (règle d'argent)
         SEND               // message Discord
     }
@@ -28,7 +29,8 @@ final class Filters {
      */
     record Decision(Outcome outcome, boolean ping, boolean quiet, String reason, boolean rescued, String rescueBy) {
         boolean blocked() {
-            return outcome == Outcome.BLOCKED_BLACKLIST || outcome == Outcome.BLOCKED_SUPPORT;
+            return outcome == Outcome.BLOCKED_BLACKLIST || outcome == Outcome.BLOCKED_SUPPORT
+                    || outcome == Outcome.BLOCKED_NOT_WHITELISTED;
         }
     }
 
@@ -54,33 +56,78 @@ final class Filters {
 
         boolean rescued = blacklisted; // ici : blacklisté, mais la whitelist l'emporte
         String rescueBy = rescued ? "whitelist:" + wlEntry : null;
-        String reason = rescued ? "Blacklist contournée par la whitelist (" + wlEntry + ")"
+        String reason = rescued ? "Blacklist bypassed by the whitelist (" + wlEntry + ")"
                 : wlEntry != null ? "Whitelist (" + wlEntry + ")"
-                : "Nouveau bloc";
+                : "New block";
         String on = immediateSupport(p);
-        if (on != null && !enabledEntries("support", Config.SUPPORT_BLOCKS.get()).isEmpty()) reason += " — posé sur " + on;
+        if (on != null && !enabledEntries("support", Config.SUPPORT_BLOCKS.get()).isEmpty()) reason += " — stands on " + on;
 
         MoneyMode mode = MoneyMode.BASIC;
         if (!moneyEntries().isEmpty()) {
             String richBy = moneyMatch(p);
             if (richBy != null) {
                 mode = Config.MONEY_WHITELIST_MODE.get();
-                reason += " — revenu " + p.income();
+                reason += " — income " + p.income();
             } else if (wlEntry == null) {
                 mode = Config.LOW_MONEY_MODE.get();
-                reason += " — pas assez d'argent (revenu " + p.income() + ")";
+                reason += " — not enough money (income " + p.income() + ")";
             }
         }
         if (Storm.active()) { // tempête arc-en-ciel : on garde le mode le plus strict (règle d'argent / tempête)
             MoneyMode storm = Config.STORM_MODE.get();
             if (storm.ordinal() > mode.ordinal()) mode = storm;
-            reason += " — ⚡ tempête";
+            reason += " — ⚡ storm";
         }
         return switch (mode) {
             case NO_MESSAGE -> new Decision(Outcome.SILENT, false, false, reason, rescued, rescueBy);
             case NO_PING -> new Decision(Outcome.SEND, false, true, reason, rescued, rescueBy);
             case BASIC -> new Decision(Outcome.SEND, wlEntry != null, false, reason, rescued, rescueBy);
         };
+    }
+
+    /**
+     * Annonce du chat (Godly...) : envoyée seulement si une entrée ACTIVÉE de la whitelist la reconnaît
+     * (rareté, variante, nom ou id du bloc, y compris retrouvé dans le texte du message).
+     * Pas de bloc support ni de règle d'argent : le chat ne donne ni position ni (toujours) de revenu.
+     * Si blacklistOverridesWhitelist est ON, la blacklist peut quand même bloquer l'annonce.
+     */
+    static Decision decideChat(Scanner.Parsed p, String text) {
+        String wlEntry = matchingEntry("whitelist", Config.WHITELIST.get(), p);
+        if (wlEntry == null) wlEntry = textEntry(text, p);
+        if (wlEntry == null) {
+            return new Decision(Outcome.BLOCKED_NOT_WHITELISTED, false, false, "Not in the whitelist", false, null);
+        }
+        if (Config.BLACKLIST_WINS.getAsBoolean() && matches("blacklist", Config.BLACKLIST.get(), p)) {
+            return new Decision(Outcome.BLOCKED_BLACKLIST, false, false, "Blacklist", false, null);
+        }
+        return new Decision(Outcome.SEND, true, false, "Chat announcement — whitelist (" + wlEntry + ")", false, null);
+    }
+
+    /**
+     * Entrées de nom (\"Obsidian\", \"Golden:Obsidian\", \"block:black_wool\") de la whitelist retrouvées dans le texte brut
+     * du message : sert quand le nom du bloc n'a pas pu être extrait du chat.
+     */
+    private static String textEntry(String text, Scanner.Parsed p) {
+        if (text == null) return null;
+        String hay = norm(text);
+        for (String e : enabledEntries("whitelist", Config.WHITELIST.get())) {
+            int i = e.indexOf(':');
+            boolean plainId = e.regionMatches(true, 0, "minecraft:", 0, 10);
+            String name;
+            if (i > 0 && !plainId) {
+                String key = e.substring(0, i).trim();
+                String val = e.substring(i + 1).trim();
+                if (key.equals("$") || key.equalsIgnoreCase("price") || key.equalsIgnoreCase("rarity")) continue;
+                if (key.equalsIgnoreCase("block") || key.equalsIgnoreCase("id")) name = val;
+                else if (key.equalsIgnoreCase(p.variant()) && !val.equals("*")) name = val;
+                else continue;
+            } else {
+                name = e;
+            }
+            String n = norm(name);
+            if (!n.isEmpty() && hay.contains(n)) return e;
+        }
+        return null;
     }
 
     static boolean ignored(Scanner.Parsed p) {
@@ -156,14 +203,14 @@ final class Filters {
         String on = immediateSupport(p);
         if (on != null) {
             for (String d : enabledEntries("supportBlacklist", Config.SUPPORT_BLACKLIST.get())) {
-                if (sameName(on, d)) return "Posé sur un bloc de la blacklist support (" + d + ")";
+                if (sameName(on, d)) return "Stands on a support-blacklist block (" + d + ")";
             }
         }
         List<String> allow = enabledEntries("support", Config.SUPPORT_BLOCKS.get());
         if (allow.isEmpty()) return null;
-        if (on == null) return "Aucun bloc support trouvé (la liste des blocs support n'est pas vide)";
+        if (on == null) return "No support block found (the support block list is not empty)";
         for (String a : allow) if (sameName(on, a)) return null;
-        return "Pas posé sur un bloc support de la liste (posé sur " + on + ")";
+        return "Not standing on a listed support block (standing on " + on + ")";
     }
 
     // ------------------------------------------------------------------ correspondance d'une entrée de liste

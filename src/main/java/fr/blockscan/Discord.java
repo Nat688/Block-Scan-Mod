@@ -42,7 +42,7 @@ final class Discord {
             return t;
         });
         ex.scheduleWithFixedDelay(() -> {
-            try { flushOne(); } catch (Throwable t) { BlockScan.LOGGER.warn("[BlockScan] discord : {}", t.toString()); }
+            try { flushOne(); } catch (Throwable t) { BlockScan.LOGGER.warn("[BlockScan] discord: {}", t.toString()); }
         }, 3, 3, TimeUnit.SECONDS);
     }
 
@@ -105,8 +105,15 @@ final class Discord {
     static void enqueueBlock(Scanner.Parsed p, boolean whitelisted, String reason, boolean quiet) {
         // quiet = règle d'argent "sans ping" : le message part sans ping, avec un embed jaune
         boolean ping = !quiet && (Config.PING_BLOCKS.getAsBoolean() || (whitelisted && Config.PING_WHITELIST.getAsBoolean()));
-        PENDING.add(new Pending(blockEmbed(p, reason, quiet), ping, "**" + p.fullName() + "**"));
+        PENDING.add(new Pending(blockEmbed(p, reason, quiet, null, true), ping, "**" + p.fullName() + "**"));
         while (PENDING.size() > MAX_QUEUE) PENDING.poll(); // sécurité anti-emballement
+    }
+
+    /** Annonce du chat (Godly...) : toujours whitelistée (voir Filters.decideChat), donc ping selon les mêmes réglages. */
+    static void enqueueChat(Scanner.Parsed p, String message, String reason, boolean nameKnown) {
+        boolean ping = Config.PING_BLOCKS.getAsBoolean() || Config.PING_WHITELIST.getAsBoolean();
+        PENDING.add(new Pending(blockEmbed(p, reason, false, message, nameKnown), ping, "**" + p.fullName() + "**"));
+        while (PENDING.size() > MAX_QUEUE) PENDING.poll();
     }
 
     /** Envoie ce qui reste en file (utilisé à la fermeture du jeu). */
@@ -119,7 +126,7 @@ final class Discord {
         String url = Config.WEBHOOK.get();
         if (url == null || url.isBlank()) {
             if (!warnedNoWebhook) {
-                BlockScan.LOGGER.warn("[BlockScan] discordWebhook est vide : les blocs ne sont pas envoyés.");
+                BlockScan.LOGGER.warn("[BlockScan] discordWebhook is empty: blocks are not sent.");
                 warnedNoWebhook = true;
             }
             PENDING.clear();
@@ -165,38 +172,41 @@ final class Discord {
         embeds.add(embed);
         JsonObject o = new JsonObject();
         o.addProperty("username", "BlockScan");
-        if (mention) applyMention(o, "Récap STATS");
-        else o.addProperty("content", "Récap STATS");
+        if (mention) applyMention(o, "Recap STATS");
+        else o.addProperty("content", "Recap STATS");
         o.add("embeds", embeds);
         return o;
     }
 
     private static final int QUIET_COLOR = 0xFEE75C; // jaune : message sans ping
 
-    private static JsonObject blockEmbed(Scanner.Parsed p, String reason, boolean quiet) {
+    /** chatMessage != null : annonce du chat (pas de revenu/prix/support). withImage : false si le nom du bloc est inconnu. */
+    private static JsonObject blockEmbed(Scanner.Parsed p, String reason, boolean quiet, String chatMessage, boolean withImage) {
         JsonObject embed = new JsonObject();
         embed.addProperty("title", p.fullName());
         embed.addProperty("color", quiet ? QUIET_COLOR : color(p.variant()));
         embed.addProperty("timestamp", Instant.now().toString());
 
         JsonArray fields = new JsonArray();
-        fields.add(field("Rareté", p.rarity(), true));
-        fields.add(field("Variante", p.variant(), true));
-        fields.add(field("Revenu", p.income(), true));
-        fields.add(field("Prix", p.price(), true));
-        if (p.blockId() != null) fields.add(field("Bloc", p.blockId(), true));
+        fields.add(field("Rarity", p.rarity(), true));
+        fields.add(field("Variant", p.variant(), true));
+        if (chatMessage == null || !"?".equals(p.income())) fields.add(field("Income", p.income(), true));
+        if (chatMessage == null || !"?".equals(p.price())) fields.add(field("Price", p.price(), true));
+        if (p.blockId() != null) fields.add(field("Block", p.blockId(), true));
         if (p.support() != null) {
-            fields.add(field("Posé sur", p.support().isEmpty() ? "aucun bloc trouvé" : p.support().get(0)
-                    + (p.support().size() > 1 ? " (puis " + String.join(", ", p.support().subList(1, Math.min(4, p.support().size()))) + ")" : ""), false));
+            fields.add(field("Stands on", p.support().isEmpty() ? "no block found" : p.support().get(0)
+                    + (p.support().size() > 1 ? " (then " + String.join(", ", p.support().subList(1, Math.min(4, p.support().size()))) + ")" : ""), false));
         }
-        fields.add(field("Raison de l'envoi", reason, false));
+        if (chatMessage != null) fields.add(field("Chat message", chatMessage.length() > 900 ? chatMessage.substring(0, 900) : chatMessage, false));
+        fields.add(field("Reason", reason, false));
         embed.add("fields", fields);
 
         JsonObject footer = new JsonObject();
-        footer.addProperty("text", Storm.active() ? "Steal A Block • ⚡ Lightning Storm" : "Steal A Block");
+        String footerText = chatMessage != null ? "Steal A Block • Chat" : "Steal A Block";
+        footer.addProperty("text", Storm.active() ? footerText + " • ⚡ Lightning Storm" : footerText);
         embed.add("footer", footer);
 
-        String img = imageUrl(p.blockId() != null ? p.blockId() : p.base());
+        String img = withImage ? imageUrl(p.blockId() != null ? p.blockId() : p.base()) : null;
         if (img != null) {
             JsonObject thumb = new JsonObject();
             thumb.addProperty("url", img);
@@ -226,6 +236,11 @@ final class Discord {
             "iron", "gold", "diamond", "emerald", "netherite", "copper", "amethyst", "lapis", "redstone", "coal",
             "quartz", "raw iron", "raw gold", "raw copper", "resin");
 
+    /** Noms d'icône du wiki qui diffèrent du nom du bloc (clé = nom sans espaces ni "_", en minuscules). */
+    private static final java.util.Map<String, String> BUILTIN_WIKI_NAMES = java.util.Map.of(
+            "spawner", "Monster Spawner",
+            "mobspawner", "Monster Spawner");
+
     /** Sur le wiki, "Diamond Block" s'appelle "Block of Diamond" : on corrige le nom pour trouver l'icône. */
     private static String wikiName(String clean) {
         String key = clean.toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
@@ -237,6 +252,8 @@ final class Discord {
                 if (!v.isEmpty()) return v;
             }
         }
+        String builtin = BUILTIN_WIKI_NAMES.get(key); // Spawner -> Monster Spawner (the wiki has no "Invicon Spawner")
+        if (builtin != null) return builtin;
         String lower = clean.toLowerCase(Locale.ROOT);
         if (lower.endsWith(" block")) {
             String mat = lower.substring(0, lower.length() - " block".length()).trim();
@@ -277,7 +294,7 @@ final class Discord {
     static void sendNow(JsonObject payload) {
         String url = Config.WEBHOOK.get();
         if (url == null || url.isBlank()) {
-            BlockScan.LOGGER.info("[BlockScan] (pas de webhook) {}", payload);
+            BlockScan.LOGGER.info("[BlockScan] (no webhook) {}", payload);
             return;
         }
         for (int attempt = 0; attempt < 2; attempt++) {
@@ -294,10 +311,10 @@ final class Discord {
                     Thread.sleep((long) (Math.min(wait, 5) * 1000));
                     continue;
                 }
-                if (res.statusCode() >= 300) BlockScan.LOGGER.warn("[BlockScan] Discord a répondu {} : {}", res.statusCode(), res.body());
+                if (res.statusCode() >= 300) BlockScan.LOGGER.warn("[BlockScan] Discord answered {}: {}", res.statusCode(), res.body());
                 return;
             } catch (Exception e) {
-                BlockScan.LOGGER.warn("[BlockScan] envoi Discord échoué : {}", e.getMessage());
+                BlockScan.LOGGER.warn("[BlockScan] Discord send failed: {}", e.getMessage());
                 return;
             }
         }

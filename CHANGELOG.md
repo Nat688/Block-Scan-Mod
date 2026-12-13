@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.6.0
+### Added
+- **Chat announcements** (Godly and other rarities): new options in the Blocks menu (*Chat announcements*, *Chat rarities*, *Chat pattern*,
+  *Chat: include player messages*). When ON, a chat message that contains one of the listed rarities is sent to Discord **only if an
+  enabled whitelist entry matches it** (`rarity:Godly`, a block name, `Golden:*`...). Only server messages are read by default, so a player cannot fake an
+  announcement. Optional regex with named groups (`name`, `variant`, `rarity`, `income`, `price`) to read the block name. Chat announcements are not counted in the stats.
+- **Stats: edit numbers** (main menu): change the numbers by hand, day by day (blocks by rarity, by variant, probabilities) instead of resetting everything.
+  0 or an empty field removes the entry. RESET is still there for a full wipe.
+- **Gold pressure plate alert** (Notifs menu, default OFF): a Discord message (optional ping) and a chat message when you are no longer standing on the plate
+  (after you have stood on it once, ~2 seconds away from it, one alert per departure). The plate block id is configurable.
+### Fixed
+- **Stats**: blocks refused because of their support block (support list / support blacklist) were counted in the rarity probabilities. They are not counted anymore:
+  stats only contain the blocks you want. (Blacklisted blocks still count in the probabilities, as before.) Old data can be corrected with *Stats: edit numbers*.
+- **Webhook language**: every Discord message is now fully in English (embed fields, reasons, recaps, diagnostics).
+- **Spawner icon**: the Spawner now uses the wiki's "Monster Spawner" icon. Still overridable with *Image name overrides*.
+### Changed
+- The French translation was removed: the mod is fully in English (menus, chat messages, Discord, config file comments, logs).
+
 ## 2.5.1
 ### Added
 - Rainbow storm support: the "Lightning Storm" event is detected from the chat (start and end messages). New option in the Blocks menu, "Rainbow storm" (Basic / No ping / No message, default Basic), to quiet or silence block messages while the storm lasts. Block embeds show a storm mark, and the recap shows when a storm is active.

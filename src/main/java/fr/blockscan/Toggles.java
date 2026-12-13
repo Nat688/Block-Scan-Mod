@@ -30,7 +30,7 @@ final class Toggles {
                 if (a != null) DISABLED.addAll(Arrays.asList(a));
             }
         } catch (Exception e) {
-            BlockScan.LOGGER.warn("[BlockScan] blockscan-disabled.json illisible, on repart de zéro : {}", e.getMessage());
+            BlockScan.LOGGER.warn("[BlockScan] blockscan-disabled.json unreadable, starting from scratch: {}", e.getMessage());
         }
     }
 
@@ -52,7 +52,7 @@ final class Toggles {
         try {
             Files.writeString(file, GSON.toJson(DISABLED.toArray(new String[0])), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            BlockScan.LOGGER.warn("[BlockScan] sauvegarde des entrées désactivées impossible : {}", e.getMessage());
+            BlockScan.LOGGER.warn("[BlockScan] cannot save the disabled entries: {}", e.getMessage());
         }
     }
 }

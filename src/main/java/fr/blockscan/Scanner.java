@@ -64,10 +64,12 @@ public class Scanner {
         LocalPlayer player = mc.player;
         if (level == null || player == null) {
             Players.reset();
+            PlateAlert.reset();
             return;
         }
         tick++;
         if (tick % 20 == 0) Players.check(mc); // nombre de joueurs : 1 fois par seconde
+        if (tick % 10 == 0) PlateAlert.check(level, player); // plaque de pression en or : 2 fois par seconde
         if (tick % 10 != 0) return;            // scan des blocs : 2 fois par seconde
 
         double px = player.getX(), pz = player.getZ();
@@ -145,9 +147,9 @@ public class Scanner {
         if (blocks.isEmpty() && !lines.isEmpty()) Recap.sample(describe(groups, lines));
 
         if (dump) {
-            BlockScan.LOGGER.info("[BlockScan] {} lignes de texte, {} blocs reconnus (cap {} deg) :", lines.size(), blocks.size(),
+            BlockScan.LOGGER.info("[BlockScan] {} text lines, {} blocks recognised (heading {} deg):", lines.size(), blocks.size(),
                     fmt(player.getYRot()));
-            for (Line l : lines) BlockScan.LOGGER.info("  texte id={} ({}, {}, {}) \"{}\"", l.id, fmt(l.x), fmt(l.y), fmt(l.z), esc(l.text));
+            for (Line l : lines) BlockScan.LOGGER.info("  text id={} ({}, {}, {}) \"{}\"", l.id, fmt(l.x), fmt(l.y), fmt(l.z), esc(l.text));
         }
 
         Set<String> current = new HashSet<>();
@@ -159,8 +161,8 @@ public class Scanner {
             boolean inCorridor = forward >= minD && forward <= maxD && Math.abs(lateral) <= halfW;
             if (inCorridor) inCorr++;
             if (dump) {
-                BlockScan.LOGGER.info("  bloc {} | {} | {} | {} | id={} | support={} | devant={} cote={} -> {}", p.fullName(), p.rarity, p.income, p.price, p.blockId, p.support,
-                        fmt(forward), fmt(lateral), (inCorridor ? "DANS le couloir" : "hors couloir") + (Filters.ignored(p) ? " [filtré]" : ""));
+                BlockScan.LOGGER.info("  block {} | {} | {} | {} | id={} | support={} | ahead={} side={} -> {}", p.fullName(), p.rarity, p.income, p.price, p.blockId, p.support,
+                        fmt(forward), fmt(lateral), (inCorridor ? "IN the corridor" : "outside the corridor") + (Filters.ignored(p) ? " [filtered]" : ""));
             }
 
             String key = p.id + "|" + p.fullName() + "|" + p.rarity;
@@ -195,7 +197,7 @@ public class Scanner {
                 unrec++;
                 String d = describeGroup(g);
                 if (unrecSamples.size() < 3) unrecSamples.add(d);
-                if (dump) BlockScan.LOGGER.info("  NON RECONNU devant={} cote={} : {}", fmt(forward), fmt(lateral), d);
+                if (dump) BlockScan.LOGGER.info("  NOT RECOGNISED ahead={} side={}: {}", fmt(forward), fmt(lateral), d);
             }
         }
         Recap.unrecognized(unrec, unrecSamples);
@@ -365,7 +367,7 @@ public class Scanner {
             if (dx * dx + dz * dz > 2.25) continue;
             double dy = e.y - p.y;
             if (dy > 1 || dy < -9) continue;
-            BlockScan.LOGGER.info("    sous {} : entite {} dx={} dy={} dz={} bloc={}", p.fullName(), e.type, fmt(dx), fmt(dy), fmt(dz), e.blockId);
+            BlockScan.LOGGER.info("    under {}: entity {} dx={} dy={} dz={} block={}", p.fullName(), e.type, fmt(dx), fmt(dy), fmt(dz), e.blockId);
         }
     }
 
