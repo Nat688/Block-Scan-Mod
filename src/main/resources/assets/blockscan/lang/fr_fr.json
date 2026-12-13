@@ -105,5 +105,7 @@
   "blockscan.configuration.lowMoneyMode": "Blocs sans argent",
   "blockscan.configuration.lowMoneyMode.tooltip": "Actif seulement si la whitelist contient une entrée $:XXX. Blocs qui n'atteignent pas ce revenu : Basique = message normal, Sans ping = message sans ping (embed jaune, défaut), Aucun message = rien n'est envoyé.",
   "blockscan.configuration.moneyWhitelistMode": "Whitelist argent ($:XXX)",
-  "blockscan.configuration.moneyWhitelistMode.tooltip": "Que faire des blocs qui atteignent un seuil $:XXX de la whitelist : Basique (défaut), Sans ping ou Aucun message."
+  "blockscan.configuration.moneyWhitelistMode.tooltip": "Que faire des blocs qui atteignent un seuil $:XXX de la whitelist : Basique (défaut), Sans ping ou Aucun message.",
+  "blockscan.configuration.rainbowStormMode": "Tempête arc-en-ciel",
+  "blockscan.configuration.rainbowStormMode.tooltip": "Pendant l'événement Lightning Storm (annoncé dans le chat, tous les blocs sont Rainbow) : Basique = rien ne change, Sans ping = messages sans ping (embed jaune), Aucun message = rien n'est envoyé."
 }

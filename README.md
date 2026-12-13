@@ -39,6 +39,10 @@ Récap à la fermeture · Récap au lancement · Récap : stats · probabilités
 Devant toi (la direction où tu regardes) : entre `minDistance` (20) et `maxDistance` (60) blocs, sur `corridorWidth` (5) blocs de large,
 hauteur illimitée. **Derrière toi**, seul l'hologramme « Playercount Goal » est lu (1 à 5 blocs, réglable).
 
+## Tempête arc-en-ciel
+Le mod repère dans le chat les messages « Lightning Storm » (début et fin). L'option **Tempête arc-en-ciel** du menu Blocs choisit quoi faire pendant ce temps (tous les blocs sont Rainbow) :
+**Basique** (rien ne change, défaut), **Sans ping** ou **Aucun message**. Si le serveur change ses textes, les motifs `stormStartPattern` et `stormEndPattern` sont dans le fichier de config.
+
 ## Règles d'envoi
 1. **Blacklist / whitelist.** Un bloc blacklisté est bloqué, sauf s'il est aussi dans la whitelist. Par défaut **la whitelist l'emporte**
    (OFF) ; avec « La blacklist l'emporte sur la whitelist » (ON), c'est la blacklist. La whitelist accepte un nom, un id (`black_wool`),

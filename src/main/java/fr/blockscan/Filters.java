@@ -71,6 +71,11 @@ final class Filters {
                 reason += " — pas assez d'argent (revenu " + p.income() + ")";
             }
         }
+        if (Storm.active()) { // tempête arc-en-ciel : on garde le mode le plus strict (règle d'argent / tempête)
+            MoneyMode storm = Config.STORM_MODE.get();
+            if (storm.ordinal() > mode.ordinal()) mode = storm;
+            reason += " — ⚡ tempête";
+        }
         return switch (mode) {
             case NO_MESSAGE -> new Decision(Outcome.SILENT, false, false, reason, rescued, rescueBy);
             case NO_PING -> new Decision(Outcome.SEND, false, true, reason, rescued, rescueBy);

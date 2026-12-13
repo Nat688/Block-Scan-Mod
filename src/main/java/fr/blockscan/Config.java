@@ -58,6 +58,25 @@ public class Config {
                     "l'un de ces mots (mot entier, sans tenir compte de la casse) n'est jamais lu comme un bloc.")
             .defineListAllowEmpty("ignoreTexts", List.of("Top", "Leaderboard"), () -> "", o -> o instanceof String);
 
+    public static final ModConfigSpec.EnumValue<MoneyMode> STORM_MODE = B
+            .comment("Tempête arc-en-ciel (\"Lightning Storm\" annoncée dans le chat : tous les blocs sont Rainbow pendant ~5 minutes).",
+                    "BASIC = rien ne change (défaut), NO_PING = messages sans ping (embed jaune), NO_MESSAGE = aucun message pendant la tempête.")
+            .defineEnum("rainbowStormMode", MoneyMode.BASIC);
+
+    public static final ModConfigSpec.ConfigValue<String> STORM_START_PATTERN = B
+            .comment("Texte du chat qui annonce le début de la tempête (expression régulière).")
+            .define("stormStartPattern", "(?i)lightning\\s+storm\\s+event", o -> {
+                if (!(o instanceof String str)) return false;
+                try { Pattern.compile(str); return true; } catch (Exception e) { return false; }
+            });
+
+    public static final ModConfigSpec.ConfigValue<String> STORM_END_PATTERN = B
+            .comment("Texte du chat qui annonce la fin de la tempête (expression régulière).")
+            .define("stormEndPattern", "(?i)lightning\\s+storm\\s+has\\s+ended", o -> {
+                if (!(o instanceof String str)) return false;
+                try { Pattern.compile(str); return true; } catch (Exception e) { return false; }
+            });
+
     public static final ModConfigSpec.IntValue MIN_DISTANCE = B
             .comment("Les blocs plus près que ça de toi (en horizontal) sont ignorés. La hauteur ne compte pas.")
             .defineInRange("minDistance", 20, 0, 200);

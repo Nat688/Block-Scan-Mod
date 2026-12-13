@@ -193,7 +193,7 @@ final class Discord {
         embed.add("fields", fields);
 
         JsonObject footer = new JsonObject();
-        footer.addProperty("text", "Steal A Block");
+        footer.addProperty("text", Storm.active() ? "Steal A Block • ⚡ Lightning Storm" : "Steal A Block");
         embed.add("footer", footer);
 
         String img = imageUrl(p.blockId() != null ? p.blockId() : p.base());

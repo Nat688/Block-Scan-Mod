@@ -342,6 +342,7 @@ public final class Recap {
         if (lastPlayers >= 0) d.append("\nJoueurs en ligne (liste du tab, toi compris) : ").append(lastPlayers);
         d.append("\nObjectif de joueurs : ").append(Config.PLAYER_THRESHOLD.getAsInt())
                 .append(Config.PLAYER_AUTO.getAsBoolean() ? " (automatique" + (autoNote != null ? ", dernier : " + autoNote : "") + ")" : " (manuel)");
+        if (Storm.active()) d.append("\nTempête arc-en-ciel : active");
         if (lastHoloSample != null) d.append("\nHologramme joueurs (derrière toi) : ").append(lastHoloSample);
         if (winSample != null && winMaxBlocks == 0) d.append("\nTextes lus (exemples) :\n```").append(winSample).append("```");
         if (hourTotal == 0) {
