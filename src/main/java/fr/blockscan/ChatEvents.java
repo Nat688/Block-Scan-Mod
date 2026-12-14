@@ -15,7 +15,7 @@ final class ChatEvents {
         if (event instanceof ClientChatReceivedEvent.System sys && sys.isOverlay()) return; // pas la barre d'action
         boolean system = event instanceof ClientChatReceivedEvent.System; // message du serveur, pas d'un joueur
         String text = event.getMessage().getString();
-        Storm.onChat(text);
-        ChatBlocks.onChat(text, system);
+        Storm.onChat(text, system);
+        if (system) ChatBlocks.onServerMessage(text);
     }
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.2
+### Added
+- **Rainbow Storm / Godly / Secret notifications** (Blocks menu): three separate options, each **On / No ping / Off** (default Off). They send a Discord message when a
+  Rainbow Storm starts, or when "Godly Block Spawned!" / "Secret Block Spawned!" is announced in the chat. They have nothing to do with the whitelist, and only server messages
+  count (never player messages).
+### Changed
+- The 2.6.0 chat announcement options (*Chat announcements*, *Chat rarities*, *Chat pattern*, *Chat: include player messages*) are removed and replaced by the three notifications above.
+- **Stats: edit numbers** now edits the **totals** (one field per rarity / variant / probability) instead of day by day. Raising a total adds the difference to today;
+  lowering it removes the difference starting from the most recent day. 0 or an empty field removes it. Only digits are applied (no input filter in this Minecraft version).
+
 ## 2.6.1
 ### Changed
 - Chat announcements: the default "Chat rarities" list is now `Godly` and `Secret` (the server announces "<Rarity> Block Spawned!"). Existing configs keep their list: add `Secret` in the Blocks menu or delete the `chatRarities` line from `blockscan-client.toml`.

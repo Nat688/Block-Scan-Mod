@@ -14,7 +14,7 @@ final class Storm {
     private static volatile long activeUntil = 0L;
 
     /** Appelé pour chaque message du chat reçu. */
-    static void onChat(String text) {
+    static void onChat(String text, boolean fromServer) {
         if (text == null || text.isEmpty()) return;
         try {
             if (find(Config.STORM_END_PATTERN.get(), text)) {
@@ -24,8 +24,13 @@ final class Storm {
                 int minutes = 5;
                 Matcher m = MINUTES.matcher(text);
                 if (m.find()) minutes = Math.max(1, Math.min(60, Integer.parseInt(m.group(1))));
+                boolean alreadyActive = active();
                 activeUntil = System.currentTimeMillis() + (minutes + 1) * 60_000L; // +1 min de marge si le message de fin est manqué
                 BlockScan.LOGGER.info("[BlockScan] rainbow storm: {} minutes", minutes);
+                if (fromServer && !alreadyActive) { // une seule notification par tempête, jamais depuis un message de joueur
+                    ChatBlocks.announce("\u26A1 Rainbow Storm started! All blocks are Rainbow for ~" + minutes + " minutes.",
+                            Config.STORM_NOTIF.get());
+                }
             }
         } catch (RuntimeException e) {
             BlockScan.LOGGER.warn("[BlockScan] cannot read the storm message: {}", e.getMessage());

@@ -9,7 +9,7 @@ final class Groups {
     static final Set<String> BLOCKS = Set.of(
             "blacklist", "whitelist", "supportBlocks", "supportBlacklist", "blacklistOverridesWhitelist",
             "variants", "ignoreTexts", "rainbowStormMode",
-            "chatBlocks", "chatRarities", "chatPattern", "chatIncludePlayerMessages",
+            "rainbowStormNotif", "godlyNotif", "secretNotif",
             "minDistance", "maxDistance", "corridorWidth", "supportSearchUp", "supportSearchDown");
 
     static final Set<String> DISCORD = Set.of(

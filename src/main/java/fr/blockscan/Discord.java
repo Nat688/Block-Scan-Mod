@@ -105,16 +105,10 @@ final class Discord {
     static void enqueueBlock(Scanner.Parsed p, boolean whitelisted, String reason, boolean quiet) {
         // quiet = règle d'argent "sans ping" : le message part sans ping, avec un embed jaune
         boolean ping = !quiet && (Config.PING_BLOCKS.getAsBoolean() || (whitelisted && Config.PING_WHITELIST.getAsBoolean()));
-        PENDING.add(new Pending(blockEmbed(p, reason, quiet, null, true), ping, "**" + p.fullName() + "**"));
+        PENDING.add(new Pending(blockEmbed(p, reason, quiet), ping, "**" + p.fullName() + "**"));
         while (PENDING.size() > MAX_QUEUE) PENDING.poll(); // sécurité anti-emballement
     }
 
-    /** Annonce du chat (Godly...) : toujours whitelistée (voir Filters.decideChat), donc ping selon les mêmes réglages. */
-    static void enqueueChat(Scanner.Parsed p, String message, String reason, boolean nameKnown) {
-        boolean ping = Config.PING_BLOCKS.getAsBoolean() || Config.PING_WHITELIST.getAsBoolean();
-        PENDING.add(new Pending(blockEmbed(p, reason, false, message, nameKnown), ping, "**" + p.fullName() + "**"));
-        while (PENDING.size() > MAX_QUEUE) PENDING.poll();
-    }
 
     /** Envoie ce qui reste en file (utilisé à la fermeture du jeu). */
     static void flushAll() {
@@ -180,8 +174,7 @@ final class Discord {
 
     private static final int QUIET_COLOR = 0xFEE75C; // jaune : message sans ping
 
-    /** chatMessage != null : annonce du chat (pas de revenu/prix/support). withImage : false si le nom du bloc est inconnu. */
-    private static JsonObject blockEmbed(Scanner.Parsed p, String reason, boolean quiet, String chatMessage, boolean withImage) {
+    private static JsonObject blockEmbed(Scanner.Parsed p, String reason, boolean quiet) {
         JsonObject embed = new JsonObject();
         embed.addProperty("title", p.fullName());
         embed.addProperty("color", quiet ? QUIET_COLOR : color(p.variant()));
@@ -190,23 +183,21 @@ final class Discord {
         JsonArray fields = new JsonArray();
         fields.add(field("Rarity", p.rarity(), true));
         fields.add(field("Variant", p.variant(), true));
-        if (chatMessage == null || !"?".equals(p.income())) fields.add(field("Income", p.income(), true));
-        if (chatMessage == null || !"?".equals(p.price())) fields.add(field("Price", p.price(), true));
+        fields.add(field("Income", p.income(), true));
+        fields.add(field("Price", p.price(), true));
         if (p.blockId() != null) fields.add(field("Block", p.blockId(), true));
         if (p.support() != null) {
             fields.add(field("Stands on", p.support().isEmpty() ? "no block found" : p.support().get(0)
                     + (p.support().size() > 1 ? " (then " + String.join(", ", p.support().subList(1, Math.min(4, p.support().size()))) + ")" : ""), false));
         }
-        if (chatMessage != null) fields.add(field("Chat message", chatMessage.length() > 900 ? chatMessage.substring(0, 900) : chatMessage, false));
         fields.add(field("Reason", reason, false));
         embed.add("fields", fields);
 
         JsonObject footer = new JsonObject();
-        String footerText = chatMessage != null ? "Steal A Block • Chat" : "Steal A Block";
-        footer.addProperty("text", Storm.active() ? footerText + " • ⚡ Lightning Storm" : footerText);
+        footer.addProperty("text", Storm.active() ? "Steal A Block • ⚡ Lightning Storm" : "Steal A Block");
         embed.add("footer", footer);
 
-        String img = withImage ? imageUrl(p.blockId() != null ? p.blockId() : p.base()) : null;
+        String img = imageUrl(p.blockId() != null ? p.blockId() : p.base());
         if (img != null) {
             JsonObject thumb = new JsonObject();
             thumb.addProperty("url", img);

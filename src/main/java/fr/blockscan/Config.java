@@ -31,7 +31,7 @@ public class Config {
                     "ignores every Dirt Block except the Rainbow one. An empty whitelist changes nothing.",
                     "A block name or id works too: \"black_wool\" (or \"block:black_wool\" to accept the id only).",
                     "Money thresholds (K, M, B, T, Q): \"$:500K\" = income of at least 500K/s, \"price:1M\" = price of at least 1M.",
-                    "Chat announcements (see chatBlocks) are only sent when an enabled whitelist entry matches them.")
+                    "(The Storm / Godly / Secret notifications do not use the whitelist.)")
             .defineListAllowEmpty("whitelist", List.of(), () -> "", o -> o instanceof String);
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> SUPPORT_BLOCKS = B
@@ -78,32 +78,20 @@ public class Config {
                 try { Pattern.compile(str); return true; } catch (Exception e) { return false; }
             });
 
-    public static final ModConfigSpec.BooleanValue CHAT_BLOCKS = B
-            .comment("Chat support: read block announcements in the chat (Godly and other rarities listed in chatRarities).",
-                    "A chat announcement is only sent to Discord when an ENABLED whitelist entry matches it",
-                    "(e.g. \"rarity:Godly\", a block name, \"Golden:*\"...). Default OFF.")
-            .define("chatBlocks", false);
+    public static final ModConfigSpec.EnumValue<NotifMode> STORM_NOTIF = B
+            .comment("Discord notification when a Rainbow (Lightning) Storm starts. Independent of the whitelist.",
+                    "ON = message with ping, NO_PING = message without ping, OFF = nothing (default).")
+            .defineEnum("rainbowStormNotif", NotifMode.OFF);
 
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> CHAT_RARITIES = B
-            .comment("Rarities announced in the chat that BlockScan listens to (whole word, case-insensitive).",
-                    "Default: Godly and Secret (\"<Rarity> Block Spawned!\"). Add the other rarities your server announces.")
-            .defineListAllowEmpty("chatRarities", List.of("Godly", "Secret"), () -> "", o -> o instanceof String);
+    public static final ModConfigSpec.EnumValue<NotifMode> GODLY_NOTIF = B
+            .comment("Discord notification when a \"Godly Block Spawned!\" announcement is received in the chat. Independent of the whitelist.",
+                    "ON = message with ping, NO_PING = message without ping, OFF = nothing (default).")
+            .defineEnum("godlyNotif", NotifMode.OFF);
 
-    public static final ModConfigSpec.ConfigValue<String> CHAT_PATTERN = B
-            .comment("Optional: regular expression to read the block out of an announcement. Leave empty for automatic mode",
-                    "(rarity + variant found in the message, block name matched against the whitelist inside the message).",
-                    "Named groups (all optional): (?<name>...) block name, (?<variant>...), (?<rarity>...), (?<income>...), (?<price>...).",
-                    "If the pattern is set and does not match, the message is ignored.")
-            .define("chatPattern", "", o -> {
-                if (!(o instanceof String str)) return false;
-                if (str.isEmpty()) return true;
-                try { Pattern.compile(str); return true; } catch (Exception e) { return false; }
-            });
-
-    public static final ModConfigSpec.BooleanValue CHAT_PLAYER_MESSAGES = B
-            .comment("false (default) = only server messages are read (players cannot fake an announcement).",
-                    "true = also read messages that arrive as player chat (needed only if the server announces blocks that way).")
-            .define("chatIncludePlayerMessages", false);
+    public static final ModConfigSpec.EnumValue<NotifMode> SECRET_NOTIF = B
+            .comment("Discord notification when a \"Secret Block Spawned!\" announcement is received in the chat. Independent of the whitelist.",
+                    "ON = message with ping, NO_PING = message without ping, OFF = nothing (default).")
+            .defineEnum("secretNotif", NotifMode.OFF);
 
     public static final ModConfigSpec.IntValue MIN_DISTANCE = B
             .comment("Blocks closer to you than this (horizontally) are ignored. Height does not matter.")

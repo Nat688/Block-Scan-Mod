@@ -51,7 +51,7 @@ final class MainMenuScreen extends ConfigurationScreen.ConfigurationSectionScree
 
     private Element statsEdit() {
         Button edit = Button.builder(Component.translatable("blockscan.menu.stats.edit.button"), b ->
-                minecraft.gui.setScreen(new StatsDatesScreen(this, type, modConfig, Component.translatable("blockscan.menu.stats.title"))))
+                minecraft.gui.setScreen(new StatsEditScreen(this, type, modConfig, Component.translatable("blockscan.menu.stats.title"))))
                 .width(Button.DEFAULT_WIDTH).build();
         return new Element(Component.translatable("blockscan.menu.stats.edit"),
                 Component.translatable("blockscan.menu.stats.edit.tooltip"), edit, false);

@@ -17,7 +17,6 @@ final class Filters {
     enum Outcome {
         BLOCKED_BLACKLIST, // bloqué par la blacklist
         BLOCKED_SUPPORT,   // bloqué à cause du bloc sur lequel il est posé
-        BLOCKED_NOT_WHITELISTED, // annonce du chat qui ne correspond à aucune entrée activée de la whitelist
         SILENT,            // compté dans les stats mais aucun message Discord (règle d'argent)
         SEND               // message Discord
     }
@@ -29,8 +28,7 @@ final class Filters {
      */
     record Decision(Outcome outcome, boolean ping, boolean quiet, String reason, boolean rescued, String rescueBy) {
         boolean blocked() {
-            return outcome == Outcome.BLOCKED_BLACKLIST || outcome == Outcome.BLOCKED_SUPPORT
-                    || outcome == Outcome.BLOCKED_NOT_WHITELISTED;
+            return outcome == Outcome.BLOCKED_BLACKLIST || outcome == Outcome.BLOCKED_SUPPORT;
         }
     }
 
@@ -83,51 +81,6 @@ final class Filters {
             case NO_PING -> new Decision(Outcome.SEND, false, true, reason, rescued, rescueBy);
             case BASIC -> new Decision(Outcome.SEND, wlEntry != null, false, reason, rescued, rescueBy);
         };
-    }
-
-    /**
-     * Annonce du chat (Godly...) : envoyée seulement si une entrée ACTIVÉE de la whitelist la reconnaît
-     * (rareté, variante, nom ou id du bloc, y compris retrouvé dans le texte du message).
-     * Pas de bloc support ni de règle d'argent : le chat ne donne ni position ni (toujours) de revenu.
-     * Si blacklistOverridesWhitelist est ON, la blacklist peut quand même bloquer l'annonce.
-     */
-    static Decision decideChat(Scanner.Parsed p, String text) {
-        String wlEntry = matchingEntry("whitelist", Config.WHITELIST.get(), p);
-        if (wlEntry == null) wlEntry = textEntry(text, p);
-        if (wlEntry == null) {
-            return new Decision(Outcome.BLOCKED_NOT_WHITELISTED, false, false, "Not in the whitelist", false, null);
-        }
-        if (Config.BLACKLIST_WINS.getAsBoolean() && matches("blacklist", Config.BLACKLIST.get(), p)) {
-            return new Decision(Outcome.BLOCKED_BLACKLIST, false, false, "Blacklist", false, null);
-        }
-        return new Decision(Outcome.SEND, true, false, "Chat announcement — whitelist (" + wlEntry + ")", false, null);
-    }
-
-    /**
-     * Entrées de nom (\"Obsidian\", \"Golden:Obsidian\", \"block:black_wool\") de la whitelist retrouvées dans le texte brut
-     * du message : sert quand le nom du bloc n'a pas pu être extrait du chat.
-     */
-    private static String textEntry(String text, Scanner.Parsed p) {
-        if (text == null) return null;
-        String hay = norm(text);
-        for (String e : enabledEntries("whitelist", Config.WHITELIST.get())) {
-            int i = e.indexOf(':');
-            boolean plainId = e.regionMatches(true, 0, "minecraft:", 0, 10);
-            String name;
-            if (i > 0 && !plainId) {
-                String key = e.substring(0, i).trim();
-                String val = e.substring(i + 1).trim();
-                if (key.equals("$") || key.equalsIgnoreCase("price") || key.equalsIgnoreCase("rarity")) continue;
-                if (key.equalsIgnoreCase("block") || key.equalsIgnoreCase("id")) name = val;
-                else if (key.equalsIgnoreCase(p.variant()) && !val.equals("*")) name = val;
-                else continue;
-            } else {
-                name = e;
-            }
-            String n = norm(name);
-            if (!n.isEmpty() && hay.contains(n)) return e;
-        }
-        return null;
     }
 
     static boolean ignored(Scanner.Parsed p) {

@@ -161,7 +161,7 @@ public final class Recap {
 
     // ---- édition manuelle des nombres (menu Stats) ----
 
-    /** Les trois tableaux de nombres que le menu permet de corriger à la main. */
+    /** Les trois séries de nombres que le menu permet de corriger à la main (par total). */
     enum StatKind {
         RARITY,   // blocs par rareté et par jour (récaps + luck)
         VARIANT,  // blocs par variante et par jour (luck)
@@ -174,23 +174,6 @@ public final class Recap {
             case VARIANT -> data.variants;
             case PROBS -> data.allRarity;
         };
-    }
-
-    /** Les jours qui ont des stats (le plus récent d'abord), plus aujourd'hui pour pouvoir y saisir des nombres. */
-    static java.util.List<String> statDates() {
-        java.util.TreeSet<String> dates = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
-        synchronized (LOCK) {
-            dates.addAll(data.days.keySet());
-            dates.addAll(data.variants.keySet());
-            dates.addAll(data.allRarity.keySet());
-        }
-        dates.add(LocalDate.now().toString());
-        return new java.util.ArrayList<>(dates);
-    }
-
-    /** Nombre total de blocs d'un jour (somme des raretés). */
-    static int dayTotal(String date) {
-        synchronized (LOCK) { return sum(data.days.get(date)); }
     }
 
     /** Les noms proposés dans l'éditeur : tout ce qui a déjà été vu, plus les variantes de la config (et Base). */
@@ -211,23 +194,61 @@ public final class Recap {
         return new java.util.ArrayList<>(keys);
     }
 
-    static int getCount(StatKind kind, String date, String key) {
+    /** Le total d'un nom sur tout l'historique (tous les jours additionnés). */
+    static int getTotal(StatKind kind, String key) {
         synchronized (LOCK) {
-            Map<String, Integer> day = table(kind).get(date);
-            Integer n = day == null ? null : day.get(key);
-            return n == null ? 0 : n;
+            int sum = 0;
+            for (Map<String, Integer> day : table(kind).values()) {
+                Integer n = day.get(key);
+                if (n != null) sum += n;
+            }
+            return sum;
         }
     }
 
-    /** Fixe un nombre (0 = on retire l'entrée). Enregistré dans blockscan-stats.json au prochain passage (toutes les 10 s). */
-    static void setCount(StatKind kind, String date, String key, int n) {
+    /** Les nombres de ce nom, jour par jour (photo prise à l'ouverture de l'éditeur, voir setTotal). */
+    static Map<String, Integer> snapshot(StatKind kind, String key) {
+        synchronized (LOCK) {
+            Map<String, Integer> out = new TreeMap<>();
+            for (Map.Entry<String, Map<String, Integer>> e : table(kind).entrySet()) {
+                Integer n = e.getValue().get(key);
+                if (n != null) out.put(e.getKey(), n);
+            }
+            return out;
+        }
+    }
+
+    /**
+     * Fixe le TOTAL d'un nom (0 = on le retire partout). On part toujours de la photo "base" prise à l'ouverture,
+     * donc taper 1 puis 12 donne bien 12 sans abîmer l'historique entre-temps.
+     * Si le total monte, la différence est ajoutée à aujourd'hui ; s'il baisse, elle est retirée en commençant par
+     * le jour le plus récent. La sauvegarde dans blockscan-stats.json se fait dans les 10 secondes.
+     */
+    static void setTotal(StatKind kind, String key, Map<String, Integer> base, int n) {
         synchronized (LOCK) {
             Map<String, Map<String, Integer>> t = table(kind);
-            if (n <= 0) {
-                Map<String, Integer> day = t.get(date);
-                if (day != null) day.remove(key);
-            } else {
-                t.computeIfAbsent(date, k -> new TreeMap<>()).put(key, n);
+            for (Map<String, Integer> day : t.values()) day.remove(key);
+            int baseTotal = 0;
+            for (Map.Entry<String, Integer> e : base.entrySet()) {
+                t.computeIfAbsent(e.getKey(), k -> new TreeMap<>()).put(key, e.getValue());
+                baseTotal += e.getValue();
+            }
+            int delta = Math.max(0, n) - baseTotal;
+            if (delta > 0) {
+                t.computeIfAbsent(LocalDate.now().toString(), k -> new TreeMap<>()).merge(key, delta, Integer::sum);
+            } else if (delta < 0) {
+                int remove = -delta;
+                java.util.List<String> dates = new java.util.ArrayList<>(t.keySet());
+                java.util.Collections.sort(dates, java.util.Comparator.reverseOrder()); // dates ISO : le plus récent d'abord
+                for (String date : dates) {
+                    Map<String, Integer> day = t.get(date);
+                    Integer v = day.get(key);
+                    if (v == null) continue;
+                    int take = Math.min(v, remove);
+                    if (v - take <= 0) day.remove(key); else day.put(key, v - take);
+                    remove -= take;
+                    if (remove == 0) break;
+                }
             }
         }
     }
