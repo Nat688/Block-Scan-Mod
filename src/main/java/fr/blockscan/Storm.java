@@ -39,7 +39,8 @@ final class Storm {
 
     static boolean active() { return System.currentTimeMillis() < activeUntil; }
 
+    /** Le motif est dans le texte et ne vient pas d'un message de joueur ("NOM | texte"), voir ChatBlocks.isAnnouncement. */
     private static boolean find(String regex, String text) {
-        try { return Pattern.compile(regex).matcher(text).find(); } catch (RuntimeException e) { return false; }
+        return ChatBlocks.isAnnouncement(regex, text);
     }
 }

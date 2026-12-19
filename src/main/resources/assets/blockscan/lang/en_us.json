@@ -13,7 +13,7 @@
   "blockscan.configuration.section.blockscan.client.toml.title": "BlockScan",
   "blockscan.menu.open": "Open",
   "blockscan.menu.blocks": "Blocks (filters + supports)",
-  "blockscan.menu.blocks.tooltip": "Blacklist, whitelist, support blocks (+ support blacklist), priority, variants, texts to ignore, Rainbow Storm / Godly / Secret notifications, scan zone. Quick access: F8.",
+  "blockscan.menu.blocks.tooltip": "Blacklist, whitelist, support blocks (+ support blacklist), priority, variants, texts to ignore, Rainbow Storm / Godly / Secret / Gate notifications, scan zone. Quick access: F8.",
   "blockscan.menu.blocks.title": "Blocks",
   "blockscan.menu.discord": "Discord",
   "blockscan.menu.discord.tooltip": "Webhook, who to ping and when, block image.",
@@ -117,7 +117,7 @@
   "blockscan.menu.stats.kind.probs": "Probabilities",
   "blockscan.menu.stats.value.tooltip": "Total number. 0 or empty removes it. Applied immediately and saved automatically.",
   "blockscan.configuration.plateAlert": "Gold plate alert",
-  "blockscan.configuration.plateAlert.tooltip": "Sends a message (Discord + your chat) when you are no longer standing on the gold pressure plate. Only after you have stood on it once, and ~2 seconds away from it. Default OFF.",
+  "blockscan.configuration.plateAlert.tooltip": "Sends a Discord message when you are no longer standing on the gold pressure plate. Only after you have stood on it once, and ~2 seconds away from it. Default OFF.",
   "blockscan.configuration.plateAlertPing": "Ping on plate alert",
   "blockscan.configuration.plateAlertPing.tooltip": "Pings the target when you leave the plate.",
   "blockscan.configuration.plateBlock": "Plate block id",
@@ -129,5 +129,7 @@
   "blockscan.configuration.godlyNotif": "Godly notification",
   "blockscan.configuration.godlyNotif.tooltip": "Discord message when \"Godly Block Spawned!\" is announced in the chat. Independent of the whitelist. On = with ping, No ping = without ping, Off = nothing (default).",
   "blockscan.configuration.secretNotif": "Secret notification",
-  "blockscan.configuration.secretNotif.tooltip": "Discord message when \"Secret Block Spawned!\" is announced in the chat. Independent of the whitelist. On = with ping, No ping = without ping, Off = nothing (default)."
+  "blockscan.configuration.secretNotif.tooltip": "Discord message when \"Secret Block Spawned!\" is announced in the chat. Independent of the whitelist. On = with ping, No ping = without ping, Off = nothing (default).",
+  "blockscan.configuration.gateNotif": "Gate notification",
+  "blockscan.configuration.gateNotif.tooltip": "Discord message when \"Your gate has opened\" is announced in the chat. Independent of the whitelist. On = with ping, No ping = without ping, Off = nothing (default)."
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.6.3
+### Added
+- **Gate notification** (Blocks menu): new **On / No ping / Off** option (default Off) that sends a Discord message when "Your gate has opened" is announced in the chat.
+  Like the Rainbow Storm / Godly / Secret notifications, it has nothing to do with the whitelist.
+### Fixed
+- **Fake announcements**: on this server, player chat also arrives as a server message ("VIP PULSE DEATH | Secret Block Spawned!"), so players typing "Secret Block Spawned!",
+  "Godly Block Spawned!", "Your gate has opened" or the Lightning Storm text triggered a notification (and the storm mode). An announcement is now only accepted when nothing
+  comes before it (no name, rank or separator such as `|`, `:`, `>`, `»`).
+### Removed
+- BlockScan no longer writes any message in the Minecraft chat (player goal toggles, "no goal hologram found", gold plate alert...). Those messages now go to the log only;
+  the gold plate alert is Discord only.
+
 ## 2.6.2
 ### Added
 - **Rainbow Storm / Godly / Secret notifications** (Blocks menu): three separate options, each **On / No ping / Off** (default Off). They send a Discord message when a

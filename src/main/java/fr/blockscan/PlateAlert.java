@@ -1,17 +1,15 @@
 package fr.blockscan;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Alerte "plus sur la plaque de pression en or" : une fois que tu as été sur la plaque, si tu la quittes plus de ~2 secondes,
- * un message part sur Discord (avec ping si plateAlertPing) et un message s'affiche dans ton chat.
+ * un message part sur Discord (avec ping si plateAlertPing).
  * Une seule alerte par départ : elle se réarme quand tu reviens sur la plaque.
  */
 final class PlateAlert {
@@ -47,7 +45,6 @@ final class PlateAlert {
         if (++offChecks < OFF_CHECKS_BEFORE_ALERT) return;
         alerted = true;
         BlockScan.LOGGER.info("[BlockScan] no longer on the plate ({})", Config.PLATE_BLOCK.get());
-        Players.chat(Minecraft.getInstance(), Component.literal("[BlockScan] You are no longer on the gold pressure plate!"));
         Discord.sendAsync(Discord.ping("You are no longer on the gold pressure plate!", Config.PLATE_PING.getAsBoolean()));
     }
 

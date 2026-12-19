@@ -9,7 +9,7 @@ final class Groups {
     static final Set<String> BLOCKS = Set.of(
             "blacklist", "whitelist", "supportBlocks", "supportBlacklist", "blacklistOverridesWhitelist",
             "variants", "ignoreTexts", "rainbowStormMode",
-            "rainbowStormNotif", "godlyNotif", "secretNotif",
+            "rainbowStormNotif", "godlyNotif", "secretNotif", "gateNotif",
             "minDistance", "maxDistance", "corridorWidth", "supportSearchUp", "supportSearchDown");
 
     static final Set<String> DISCORD = Set.of(

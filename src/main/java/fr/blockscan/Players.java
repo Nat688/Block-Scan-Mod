@@ -32,9 +32,9 @@ final class Players {
         chat(mc, Component.literal(msg));
     }
 
-    /** Message affiché seulement dans ton chat (jamais envoyé au serveur). */
+    /** Plus aucun message dans le chat de Minecraft : ça va seulement dans les logs. */
     static void chat(Minecraft mc, Component msg) {
-        mc.gui.hud.getChat().addClientSystemMessage(msg);
+        BlockScan.LOGGER.info("{}", msg.getString());
     }
 
     // ------------------------------------------------------------------ touches
@@ -43,7 +43,7 @@ final class Players {
     static void toggle(Minecraft mc) {
         enabled = !enabled;
         wasAbove = null;
-        mc.gui.hud.getChat().addClientSystemMessage(Component.translatable(enabled ? "blockscan.players.on" : "blockscan.players.off"));
+        chat(mc, Component.translatable(enabled ? "blockscan.players.on" : "blockscan.players.off"));
     }
 
     /** F7 : active / désactive la mise à jour automatique de l'objectif depuis l'hologramme (réglage playerThresholdAuto). */

@@ -93,6 +93,11 @@ public class Config {
                     "ON = message with ping, NO_PING = message without ping, OFF = nothing (default).")
             .defineEnum("secretNotif", NotifMode.OFF);
 
+    public static final ModConfigSpec.EnumValue<NotifMode> GATE_NOTIF = B
+            .comment("Discord notification when \"Your gate has opened\" is announced in the chat. Independent of the whitelist.",
+                    "ON = message with ping, NO_PING = message without ping, OFF = nothing (default).")
+            .defineEnum("gateNotif", NotifMode.OFF);
+
     public static final ModConfigSpec.IntValue MIN_DISTANCE = B
             .comment("Blocks closer to you than this (horizontally) are ignored. Height does not matter.")
             .defineInRange("minDistance", 20, 0, 200);

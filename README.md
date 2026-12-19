@@ -1,4 +1,4 @@
-# BlockScan 2.6.2 (NeoForge 26.3, client side)
+# BlockScan 2.6.3 (NeoForge 26.3, client side)
 
 **BlockScan** is a client-side tool for the Steal A Block server. It reads the holograms floating above the moving blocks in a
 corridor in front of you (name, variant, rarity, income, price), finds the block entity and the block it stands on, filters everything
@@ -30,7 +30,7 @@ Le mod est **entièrement en anglais** (menus, messages du chat, Discord, commen
 **Menu principal** : trois sous-menus, **Stats: edit numbers** (corriger les nombres à la main), un bouton **RESET** (stats, avec confirmation) et un bouton **Debug** (ON/OFF).
 
 **Blocs (filtres + supports)** : Blacklist · Whitelist · Blocs support · Blacklist support · La blacklist l'emporte sur la whitelist ·
-Variantes connues · Textes à ignorer · **Notifs Rainbow Storm / Godly / Secret** · Distance min / max · Largeur du couloir · Recherche du support (au-dessus / en dessous).
+Variantes connues · Textes à ignorer · **Notifs Rainbow Storm / Godly / Secret / Gate** · Distance min / max · Largeur du couloir · Recherche du support (au-dessus / en dessous).
 Dans l'éditeur de la blacklist, de la whitelist, des blocs support et de la blacklist support, chaque ligne a un bouton **ON/OFF**.
 
 **Discord** : URL du webhook · Pseudo à ping · Ping sur les blocs / la whitelist / l'objectif joueurs / les récaps · Source de l'image · Corrections du nom d'image.
@@ -46,14 +46,16 @@ hauteur illimitée. **Derrière toi**, seul l'hologramme « Playercount Goal » 
 Le mod repère dans le chat les messages « Lightning Storm » (début et fin). L'option **Tempête arc-en-ciel** du menu Blocs choisit quoi faire pendant ce temps (tous les blocs sont Rainbow) :
 **Basique** (rien ne change, défaut), **Sans ping** ou **Aucun message**. Si le serveur change ses textes, les motifs `stormStartPattern` et `stormEndPattern` sont dans le fichier de config.
 
-## Notifications Rainbow Storm / Godly / Secret
-Trois options du menu Blocs, chacune **On / No ping / Off** (Off par défaut) : **Rainbow Storm notification** (début d'une tempête), **Godly notification** (« Godly Block Spawned! »)
-et **Secret notification** (« Secret Block Spawned! »). On = message Discord avec ping, No ping = sans ping, Off = rien. **Aucun rapport avec la whitelist**, et seuls les messages du
-**serveur** comptent (jamais ceux des joueurs). Un même message reçu deux fois en 3 s n'est envoyé qu'une fois. Ces annonces ne sont pas comptées dans les stats.
+## Notifications Rainbow Storm / Godly / Secret / Gate
+Quatre options du menu Blocs, chacune **On / No ping / Off** (Off par défaut) : **Rainbow Storm notification** (début d'une tempête), **Godly notification** (« Godly Block Spawned! »),
+**Secret notification** (« Secret Block Spawned! ») et **Gate notification** (« Your gate has opened »). On = message Discord avec ping, No ping = sans ping, Off = rien.
+**Aucun rapport avec la whitelist.** Sur le serveur, le chat des joueurs arrive aussi comme un message du serveur (`VIP NOM | texte`) : une annonce n'est donc acceptée que si
+**rien ne la précède** (ni nom, ni rang, ni séparateur `|` `:` `>` `»`), ce qui empêche un joueur de la fabriquer en la tapant. Un même message reçu deux fois en 3 s n'est envoyé qu'une fois.
+Ces annonces ne sont pas comptées dans les stats.
 
 ## Alerte plaque de pression en or
 Option **Gold plate alert** du menu Notifs (OFF par défaut). Quand tu as été sur la plaque puis que tu la quittes plus de ~2 secondes : message Discord (avec ping si
-**Ping on plate alert**) + message dans ton chat. Une seule alerte par départ, elle se réarme quand tu reviens sur la plaque. L'id du bloc est réglable
+**Ping on plate alert**). Le mod n'écrit plus aucun message dans le chat de Minecraft. Une seule alerte par départ, elle se réarme quand tu reviens sur la plaque. L'id du bloc est réglable
 (`light_weighted_pressure_plate` par défaut).
 
 ## Stats : corriger les nombres à la main
