@@ -9,7 +9,7 @@ final class Groups {
     static final Set<String> BLOCKS = Set.of(
             "blacklist", "whitelist", "supportBlocks", "supportBlacklist", "blacklistOverridesWhitelist",
             "variants", "ignoreTexts", "rainbowStormMode",
-            "rainbowStormNotif", "godlyNotif", "secretNotif", "gateNotif",
+            "rainbowStormNotif", "godlyNotif", "secretNotif",
             "minDistance", "maxDistance", "corridorWidth", "supportSearchUp", "supportSearchDown");
 
     static final Set<String> DISCORD = Set.of(
@@ -19,7 +19,7 @@ final class Groups {
     static final Set<String> NOTIFS = Set.of(
             "playerAlertThreshold", "playerThresholdAuto", "playerAlertMode", "playerHoloMinBehind", "playerHoloMaxBehind",
             "playerHoloWidth", "playerGoalPattern", "playerReachedPattern",
-            "plateAlert", "plateAlertPing", "plateBlock",
+            "gateNotif", "plateAlert", "plateBlock",
             "recapEveryMinutes", "recapOnClose", "recapOnOpen",
             "recapStats", "recapProbabilities", "recapLuck", "recapDiagnostics");
 }

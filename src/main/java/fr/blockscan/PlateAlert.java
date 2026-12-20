@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Alerte "plus sur la plaque de pression en or" : une fois que tu as été sur la plaque, si tu la quittes plus de ~2 secondes,
- * un message part sur Discord (avec ping si plateAlertPing).
+ * un message part sur Discord (plateAlert : ON = avec ping, NO_PING = sans ping, OFF = rien).
  * Une seule alerte par départ : elle se réarme quand tu reviens sur la plaque.
  */
 final class PlateAlert {
@@ -31,7 +31,8 @@ final class PlateAlert {
 
     /** Appelé 2 fois par seconde. */
     static void check(ClientLevel level, LocalPlayer player) {
-        if (!Config.PLATE_ALERT.getAsBoolean()) {
+        NotifMode mode = Config.PLATE_ALERT.get();
+        if (mode == null || mode == NotifMode.OFF) {
             reset();
             return;
         }
@@ -45,7 +46,7 @@ final class PlateAlert {
         if (++offChecks < OFF_CHECKS_BEFORE_ALERT) return;
         alerted = true;
         BlockScan.LOGGER.info("[BlockScan] no longer on the plate ({})", Config.PLATE_BLOCK.get());
-        Discord.sendAsync(Discord.ping("You are no longer on the gold pressure plate!", Config.PLATE_PING.getAsBoolean()));
+        Discord.sendAsync(Discord.ping("You are no longer on the gold pressure plate!", mode == NotifMode.ON));
     }
 
     /** La plaque est dans la case des pieds (ou juste en dessous), sous n'importe quel coin du joueur. */

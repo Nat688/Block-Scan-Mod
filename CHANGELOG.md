@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.4
+### Changed
+- **Gate notification** moved from the Blocks menu to the Notifs menu, right above *Gold plate alert*.
+- **Gold plate alert** is now a single **On / No ping / Off** option (default Off). The separate *Ping on plate alert* option is removed:
+  On = Discord message with ping, No ping = without ping. If you had enabled the alert before, set it again once (the old on/off value is not kept).
+
 ## 2.6.3
 ### Added
 - **Gate notification** (Blocks menu): new **On / No ping / Off** option (default Off) that sends a Discord message when "Your gate has opened" is announced in the chat.

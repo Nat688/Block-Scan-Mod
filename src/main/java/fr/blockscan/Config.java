@@ -93,11 +93,6 @@ public class Config {
                     "ON = message with ping, NO_PING = message without ping, OFF = nothing (default).")
             .defineEnum("secretNotif", NotifMode.OFF);
 
-    public static final ModConfigSpec.EnumValue<NotifMode> GATE_NOTIF = B
-            .comment("Discord notification when \"Your gate has opened\" is announced in the chat. Independent of the whitelist.",
-                    "ON = message with ping, NO_PING = message without ping, OFF = nothing (default).")
-            .defineEnum("gateNotif", NotifMode.OFF);
-
     public static final ModConfigSpec.IntValue MIN_DISTANCE = B
             .comment("Blocks closer to you than this (horizontally) are ignored. Height does not matter.")
             .defineInRange("minDistance", 20, 0, 200);
@@ -211,14 +206,16 @@ public class Config {
                 try { Pattern.compile(str); return true; } catch (Exception e) { return false; }
             });
 
-    public static final ModConfigSpec.BooleanValue PLATE_ALERT = B
-            .comment("Gold pressure plate alert: sends a message when you are no longer standing on the plate",
-                    "(only after you have stood on it once, and after ~2 seconds away from it). Default OFF.")
-            .define("plateAlert", false);
+    public static final ModConfigSpec.EnumValue<NotifMode> GATE_NOTIF = B
+            .comment("Discord notification when \"Your gate has opened\" is announced in the chat. Independent of the whitelist.",
+                    "ON = message with ping, NO_PING = message without ping, OFF = nothing (default).")
+            .defineEnum("gateNotif", NotifMode.OFF);
 
-    public static final ModConfigSpec.BooleanValue PLATE_PING = B
-            .comment("Ping the target (pingTarget) on the plate alert.")
-            .define("plateAlertPing", true);
+    public static final ModConfigSpec.EnumValue<NotifMode> PLATE_ALERT = B
+            .comment("Gold pressure plate alert: sends a Discord message when you are no longer standing on the plate",
+                    "(only after you have stood on it once, and after ~2 seconds away from it).",
+                    "ON = message with ping, NO_PING = message without ping, OFF = nothing (default).")
+            .defineEnum("plateAlert", NotifMode.OFF);
 
     public static final ModConfigSpec.ConfigValue<String> PLATE_BLOCK = B
             .comment("Block id of the plate to stand on. The gold pressure plate is \"light_weighted_pressure_plate\".")
