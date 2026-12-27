@@ -39,9 +39,10 @@ final class Filters {
      *    La priorité s'inverse avec blacklistOverridesWhitelist (ON = la blacklist l'emporte).
      * 2) Blocs support (en plus) : blacklist support, et liste des blocs support si elle n'est pas vide.
      * 3) Règle d'argent, seulement si la whitelist contient une entrée "$:XXX" activée :
-     *    - bloc qui atteint un "$:XXX"        -> moneyWhitelistMode
-     *    - bloc whitelisté autrement (nom...) -> message normal
-     *    - tous les autres                    -> lowMoneyMode (sans ping par défaut)
+     *    - bloc whitelisté par une entrée AUTRE que l'argent (rareté, nom, variante...) -> message normal avec ping :
+     *      cette entrée prime sur la règle d'argent, même si le bloc atteint aussi un "$:XXX" ;
+     *    - bloc qui atteint un "$:XXX" (et rien d'autre)  -> moneyWhitelistMode
+     *    - tous les autres                                -> lowMoneyMode (sans ping par défaut)
      */
     static Decision decide(Scanner.Parsed p) {
         String wlEntry = matchingEntry("whitelist", Config.WHITELIST.get(), p);
@@ -52,10 +53,13 @@ final class Filters {
         String refused = supportBlockedBy(p);
         if (refused != null) return new Decision(Outcome.BLOCKED_SUPPORT, false, false, refused, false, null);
 
+        // L'entrée de whitelist qui compte pour l'affichage : une entrée autre que l'argent passe avant un "$:XXX".
+        String otherEntry = matchingEntry("whitelist", Config.WHITELIST.get(), p, true);
+        String shown = otherEntry != null ? otherEntry : wlEntry;
         boolean rescued = blacklisted; // ici : blacklisté, mais la whitelist l'emporte
-        String rescueBy = rescued ? "whitelist:" + wlEntry : null;
-        String reason = rescued ? "Blacklist bypassed by the whitelist (" + wlEntry + ")"
-                : wlEntry != null ? "Whitelist (" + wlEntry + ")"
+        String rescueBy = rescued ? "whitelist:" + shown : null;
+        String reason = rescued ? "Blacklist bypassed by the whitelist (" + shown + ")"
+                : shown != null ? "Whitelist (" + shown + ")"
                 : "New block";
         String on = immediateSupport(p);
         if (on != null && !enabledEntries("support", Config.SUPPORT_BLOCKS.get()).isEmpty()) reason += " — stands on " + on;
@@ -63,7 +67,9 @@ final class Filters {
         MoneyMode mode = MoneyMode.BASIC;
         if (!moneyEntries().isEmpty()) {
             String richBy = moneyMatch(p);
-            if (richBy != null) {
+            if (otherEntry != null) {
+                mode = MoneyMode.BASIC; // rareté, nom, variante... : prime sur l'argent, donc message normal avec ping
+            } else if (richBy != null) {
                 mode = Config.MONEY_WHITELIST_MODE.get();
                 reason += " — income " + p.income();
             } else if (wlEntry == null) {
@@ -178,6 +184,11 @@ final class Filters {
      * · "$:500K" (revenu min /s) · "price:1M" (prix min).
      */
     private static String matchingEntry(String listName, List<? extends String> entries, Scanner.Parsed p) {
+        return matchingEntry(listName, entries, p, false);
+    }
+
+    /** skipIncome : on ignore les entrées "$:XXX" (seuil de revenu), pour trouver une entrée "autre que l'argent". */
+    private static String matchingEntry(String listName, List<? extends String> entries, Scanner.Parsed p, boolean skipIncome) {
         for (String raw : entries) {
             String e = raw.trim();
             if (e.isEmpty() || Toggles.isDisabled(listName, e)) continue; // désactivée dans le menu
@@ -186,6 +197,7 @@ final class Filters {
             if (i > 0 && !plainId) {
                 String key = e.substring(0, i).trim();
                 String val = e.substring(i + 1).trim();
+                if (skipIncome && key.equals("$")) continue;
                 if (key.equals("$") || key.equalsIgnoreCase("price")) {
                     double min = parseMoney(val);
                     double have = parseMoney(key.equals("$") ? p.income() : p.price());

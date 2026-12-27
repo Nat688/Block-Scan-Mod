@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.5
+### Fixed
+- **Money rule**: when a `$:XXX` entry was in the whitelist, a block matching another whitelist entry (rarity, name, variant...) could lose its ping if it also reached the money threshold
+  (it followed the *Money whitelist ($:XXX)* setting, e.g. No ping / No message). Now any whitelist entry other than money takes priority: the block is sent as a normal message with ping,
+  whatever the money settings are. The Discord "Reason" field also shows that entry instead of the `$:` one. (Rainbow Storm mode still applies on top, as before.)
+
 ## 2.6.4
 ### Changed
 - **Gate notification** moved from the Blocks menu to the Notifs menu, right above *Gold plate alert*.

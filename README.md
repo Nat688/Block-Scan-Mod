@@ -1,4 +1,4 @@
-# BlockScan 2.6.4 (NeoForge 26.3, client side)
+# BlockScan 2.6.5 (NeoForge 26.3, client side)
 
 **BlockScan** is a client-side tool for the Steal A Block server. It reads the holograms floating above the moving blocks in a
 corridor in front of you (name, variant, rarity, income, price), finds the block entity and the block it stands on, filters everything
@@ -80,7 +80,7 @@ Deux boutons à trois états, dans le sous-menu Discord :
   embed **jaune**, **par défaut**) · **Aucun message** (compté dans les stats mais rien n'est envoyé).
 - **Whitelist argent ($:XXX)** (blocs qui atteignent le seuil) : mêmes trois choix, **Basique** par défaut.
 
-Un bloc whitelisté par son nom ou son id reste toujours en message normal. Les récaps indiquent le nombre de blocs « Sans message ».
+Un bloc whitelisté par une entrée **autre que l'argent** (rareté, nom, id, variante...) reste toujours en message normal **avec ping**, même s'il atteint aussi un `$:XXX` : cette entrée prime sur la règle d'argent. Les récaps indiquent le nombre de blocs « Sans message ».
 
 ## Messages Discord
 - **Bloc** : `<ping> <nom du bloc avec sa variante>` + un embed (image, Rarity, Variant, Income, Price, « Stands on », « Reason »).
